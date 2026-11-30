@@ -12,29 +12,36 @@ from pathlib import Path
 from src.io.load_params import load_params_class, solver_par_nom
 from src.io.save_results import enregistrer_resultats
 from src.parker.core.models import Resultats
+from src.parker.core.base import BaseSolver
 
 logger = logging.getLogger(__name__)
 
 
-def lancer_calcul(fichier_params: str | Path, fichier_sortie: str | Path) -> Path:
+def lancer_parker_freq(fichier_params: str | Path, fichier_sortie: str | Path, dossier_sortie_mef: Path) -> Path:
     """
-    Lance un calcul complet à partir d'un fichier ``params.py``.
+    Lance un calcul de fréquences de Parker complet à partir d'un fichier ``params.py``.
 
     Étapes :
     1. chargement et validation des paramètres ;
     2. instanciation du solver correspondant à ``solver_name`` ;
     3. exécution du calcul ;
-    4. sauvegarde des résultats dans ``fichier_sortie`` (format JSON).
+    4. sauvegarde des résultats dans ``fichier_sortie`` (format JSON). Si le calcul implique une résolution MEF, enregistre les résultats du calcul dans un dossier ``dossier_sortie_mef``
 
     Retourne le chemin du fichier résultat écrit.
     """
     # 1. Chargement des paramètres (géométrie + paramètres numériques)
+    print(BaseSolver.__subclasses__())
     solver_name, reseau, parametres = load_params_class(fichier_params)
     reseau.valider()
 
     # 2. Instanciation du solver demandé
     solver_class = solver_par_nom(solver_name)
-    solver = solver_class(reseau, parametres)
+    if 'MEF' in solver_name:
+        if not dossier_sortie_mef.is_dir():
+            raise KeyError("Le chemin indiqué pour les résultats de la MEF n'est pas un dossier")
+        solver = solver_class(reseau, parametres, dossier_sortie_mef)
+    else:
+        solver = solver_class(reseau, parametres)
 
     logger.info("Solver '%s' : lancement du calcul", solver_name)
 
