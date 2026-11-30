@@ -1,1 +1,0 @@
-solver_name = "MEF 3D"

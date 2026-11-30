@@ -75,7 +75,7 @@ def solver_par_nom(solver_name: str) -> type:
 
     noms_disponibles = ", ".join(c.SOLVER_NAME for c in BaseSolver.__subclasses__())
     raise ValueError(
-        f"Le solver ``{solver_name}`` ne correspond à aucun solver disponible, "
+        f"Le solver {solver_name} ne correspond à aucun solver disponible, "
         f"les solvers disponibles sont : {noms_disponibles}"
     )
 
