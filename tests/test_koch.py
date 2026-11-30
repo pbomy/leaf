@@ -4,7 +4,7 @@ Tests du solver Koch 2D et du chaînage complet (params -> solver -> fichier JSO
 
 import json
 
-from src.app import lancer_parker_freq
+from src.app import lancer_calcul
 from src.io.load_params import load_params_class
 from src.parker.solvers.koch.params import ParamsKoch
 from src.parker.solvers.koch.solvers import SolverKoch2D
@@ -27,7 +27,7 @@ def test_calcul_e2e(tmp_path):
     """Chaînage complet : params.py -> calcul -> fichier résultat JSON."""
     sortie = tmp_path / "resultats" / "sortie.json"
 
-    chemin = lancer_parker_freq("tests/params.py", sortie)
+    chemin = lancer_calcul("tests/params.py", sortie)
 
     assert chemin == sortie
     assert sortie.is_file()
