@@ -34,7 +34,7 @@ résultat au format JSON :
 leaf --params examples/params_koch.py --output resultats.json
 
 # Ou directement depuis la racine du dépôt
-python -m src.cli --params examples/params_mef.py --output resultats.json --output_mef resultats_mef
+python -m src.cli --params examples/params_mef.py --output resultats.json
 ```
 
 Options de la ligne de commande :
@@ -43,9 +43,13 @@ Options de la ligne de commande :
 |-------------------------|---------------------------------------------------------------------------|
 | `--params`, `-p`        | chemin du fichier `params.py` (obligatoire)                               |
 | `--output`, `-o`        | chemin du fichier résultat JSON (défaut `resultats.json`)                 |
-| `--output_mef`, `-omef` | dossier des sorties MEF (fichiers .vtu ; défaut : `vtu_name` de params)   |
 | `--parker_freq` / `--no-parker_freq` | type de calcul (activé par défaut)                           |
 | `--verbose`, `-v`       | affiche les messages d'exécution détaillés                                |
+
+Les emplacements des sorties spécifiques des solvers sont définis dans le
+fichier `params.py` lui-même (ex : `vtu_name` pour le .vtu de la MEF ; les
+dossiers parents sont créés automatiquement, et un chemin relatif se réfère
+au répertoire depuis lequel la commande est lancée).
 
 Le fichier résultat JSON contient les valeurs calculées, le temps de
 résolution, ainsi que toutes les dimensions du réseau et les paramètres

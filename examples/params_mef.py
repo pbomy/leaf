@@ -12,9 +12,11 @@ solveur pour Koch).
 
 Nécessite l'exécutable gmsh (paquet système, ou « pip install gmsh »).
 
-Lancer le calcul avec :
+Les modes propres sont écrits dans le fichier ``vtu_name`` ci-dessous (un
+chemin relatif se réfère au répertoire depuis lequel la commande est lancée,
+les dossiers parents étant créés automatiquement). Lancer le calcul avec :
 
-    python -m src.cli --params examples/params_mef.py --output resultats.json --output_mef resultats_mef
+    python -m src.cli --params examples/params_mef.py --output resultats.json
 """
 
 # ------------ Choix du solver ------------
@@ -39,4 +41,4 @@ rayon = 0                     # Rayon du domaine circulaire YZ (m). Si vaut zér
 element = 'ElementTriP2'      # Nom de la classe scikit-fem de l'élément utilisé pour les éléments de la MEF
 n_valeurs_propres = 50        # Nombre de modes propres à calculer
 n_save_modes = 10             # Nombre de modes à sauvegarder (<= n_valeurs_propres)
-vtu_name = 'mef_results.vtu'  # Nom du fichier .vtu qui contiendra les modes propres
+vtu_name = 'resultats_mef/mef_results.vtu'  # Chemin du fichier .vtu des modes propres (dossiers créés au besoin)

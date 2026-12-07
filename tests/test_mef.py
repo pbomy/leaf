@@ -89,6 +89,7 @@ def _gmsh_fonctionne() -> bool:
 def test_solver_mef2d_complet(tmp_path):
     """Chaînage complet : params -> maillage gmsh -> calcul -> .vtu + JSON.
 
+    Le .vtu est écrit au chemin ``vtu_name`` du fichier params.py.
     Nécessite un gmsh fonctionnel ; test ignoré sinon.
     """
     if not _gmsh_fonctionne():
@@ -96,27 +97,27 @@ def test_solver_mef2d_complet(tmp_path):
 
     from src.app import lancer_parker_freq
 
+    vtu = tmp_path / "resultats_mef" / "mef_results.vtu"
     params = {
         "solver_name": "MEF 2D",
         "d": 2e-3, "b": 6e-2, "L": 50e-2, "N": 3, "s": 6e-2, "chi": 0.0,
         "rayon": 0.15,
         "taille_maille_min": 0.02, "taille_maille_max": 0.05,
         "n_valeurs_propres": 4, "n_save_modes": 2,
-        "vtu_name": "mef_results.vtu",
+        "vtu_name": str(vtu),
     }
 
     fichier_params = tmp_path / "params.py"
     lignes = "\n".join(f"{k} = {v!r}" for k, v in params.items())
     fichier_params.write_text(lignes, encoding="utf-8")
 
-    dossier_mef = tmp_path / "resultats_mef"
     sortie = tmp_path / "resultats.json"
 
-    chemin = lancer_parker_freq(fichier_params, sortie, dossier_mef)
+    chemin = lancer_parker_freq(fichier_params, sortie)
 
     assert chemin == sortie
     assert sortie.is_file()
-    assert (dossier_mef / "mef_results.vtu").is_file()
+    assert vtu.is_file()
 
     import json
 

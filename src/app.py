@@ -6,6 +6,9 @@ Ce module est le point de passage entre la ligne de commande (``cli.py``)
 et les briques ``io`` / ``solvers``. Il est générique : aucun solver
 particulier n'est cité ici, tout passe par le contrat ``BaseSolver``
 (construction, ``build()`` optionnel, ``run()``).
+
+Le fichier ``params.py`` définit l'intégralité du calcul, y compris les
+emplacements des sorties spécifiques des solvers (ex : ``vtu_name`` pour la MEF).
 """
 
 import logging
@@ -18,11 +21,7 @@ from src.parker.core.models import Resultats
 logger = logging.getLogger(__name__)
 
 
-def lancer_parker_freq(
-    fichier_params: str | Path,
-    fichier_sortie: str | Path,
-    dossier_sortie_mef: str | Path | None = None,
-) -> Path:
+def lancer_parker_freq(fichier_params: str | Path, fichier_sortie: str | Path) -> Path:
     """
     Lance un calcul de fréquences de Parker complet à partir d'un fichier ``params.py``.
 
@@ -32,8 +31,8 @@ def lancer_parker_freq(
     3. préparation optionnelle (``build()``, ex : maillage gmsh pour la MEF) ;
     4. exécution du calcul (``run()``) ;
     5. sauvegarde des résultats dans ``fichier_sortie`` (format JSON). Les
-       sorties spécifiques d'un solver (ex : fichiers .vtu de la MEF) sont
-       écrites dans ``dossier_sortie_mef`` s'il est renseigné (créé au besoin).
+       sorties spécifiques du solver (ex : fichiers .vtu de la MEF) sont
+       écrites aux chemins définis dans le fichier ``params.py`` (``vtu_name``).
 
     Retourne le chemin du fichier résultat écrit.
     """
@@ -43,7 +42,7 @@ def lancer_parker_freq(
 
     # 2. Instanciation du solver demandé
     solver_class = solver_par_nom(solver_name)
-    solver = solver_class(reseau, parametres, dossier_sortie=dossier_sortie_mef)
+    solver = solver_class(reseau, parametres)
 
     # 3. Préparation optionnelle du calcul (ex : maillage gmsh)
     logger.info("Solver '%s' : préparation du calcul", solver_name)

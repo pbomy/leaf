@@ -6,7 +6,6 @@ Règle d'architecture : ce module ne dépend que de ``core.models``.
 
 import logging
 from abc import ABC, abstractmethod
-from pathlib import Path
 
 from src.parker.core.models import ReseauLames, Resultats
 
@@ -43,21 +42,18 @@ class BaseSolver(ABC):
         reseau: ReseauLames,
         params,
         logger: logging.Logger | None = None,
-        dossier_sortie: str | Path | None = None,
     ) -> None:
         """
         Paramètres
         ----------
         reseau : dimensions du réseau de lames
-        params : paramètres numériques propres au solver
+        params : paramètres numériques propres au solver (les emplacements
+            des sorties spécifiques y sont définis, ex : ``vtu_name``)
         logger : logger optionnel (un logger par défaut est créé sinon)
-        dossier_sortie : dossier optionnel où le solver écrit ses fichiers
-            de sortie spécifiques (ex : .vtu pour la MEF). Ignoré si None.
         """
         self.reseau = reseau  # type: ignore
         self.params = params
         self.logger = logger or logging.getLogger(__name__)
-        self.dossier_sortie = Path(dossier_sortie) if dossier_sortie is not None else None
 
     def build(self) -> None:
         """

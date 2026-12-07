@@ -39,8 +39,8 @@ class SolverMEF2D(BaseSolver):
     reseau: type = ReseauLames
     param_num: type = ParamsMEF
 
-    def __init__(self, reseau: ReseauLames, params, logger=None, dossier_sortie=None) -> None:
-        super().__init__(reseau, params, logger, dossier_sortie)
+    def __init__(self, reseau: ReseauLames, params, logger=None) -> None:
+        super().__init__(reseau, params, logger)
         # Alias de lisibilité vers les paramètres numériques de la MEF
         self.param_MEF = self.params
 
@@ -57,8 +57,9 @@ class SolverMEF2D(BaseSolver):
         """
         Lance le calcul MEF pour la résolution de la fréquence de Parker en 2D
         et retourne les résultats sous forme d'objet ``Resultats``. Les modes
-        propres sont sauvegardés dans un fichier .vtu (dans ``dossier_sortie``
-        s'il a été renseigné, sinon au chemin ``vtu_name`` des paramètres).
+        propres sont sauvegardés dans le fichier .vtu dont le chemin est
+        ``vtu_name`` dans les paramètres (les dossiers parents sont créés
+        automatiquement ; un chemin relatif se réfère au répertoire de lancement).
         """
         t0 = time.perf_counter()
 
@@ -69,10 +70,8 @@ class SolverMEF2D(BaseSolver):
         mesh = Mesh.load(mesh_xy_filename)
         f, P = solve_eigen_helmholtz(mesh, self.param_MEF)
 
-        # Fichier .vtu de sortie : dans dossier_sortie si renseigné, sinon vtu_name
+        # Fichier .vtu de sortie : chemin défini par vtu_name dans params.py
         vtu_path = self.param_MEF.vtu_name
-        if self.dossier_sortie is not None:
-            vtu_path = self.dossier_sortie / Path(vtu_path).name
 
         resultats = Resultats(solver_name=self.SOLVER_NAME)
         d_vtu: dict[str, object] = {}

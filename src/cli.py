@@ -6,6 +6,9 @@ Lance un calcul complet à partir d'un fichier ``params.py`` :
     python -m src.cli --params examples/params_koch.py --output resultats.json
 
 (ou ``leaf --params ...`` après installation via ``pip install -e .``)
+
+Le fichier ``params.py`` définit tout le calcul, y compris les emplacements
+des sorties spécifiques des solvers (ex : ``vtu_name`` pour la MEF).
 """
 
 import argparse
@@ -33,13 +36,6 @@ def construire_parser() -> argparse.ArgumentParser:
         default="resultats.json",
         type=Path,
         help="chemin du fichier résultat à écrire (JSON, défaut : resultats.json)",
-    )
-    parser.add_argument(
-        "--output_mef", "-omef",
-        default=None,
-        type=Path,
-        help="dossier où écrire les sorties spécifiques de la MEF "
-             "(fichiers .vtu ; défaut : chemins définis dans params.py)",
     )
     parser.add_argument(
         "--parker_freq", "-pfreq",
@@ -70,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.parker_freq:
-            chemin_resultat = lancer_parker_freq(args.params, args.output, args.output_mef)
+            chemin_resultat = lancer_parker_freq(args.params, args.output)
         else:
             print("Aucun calcul demandé (utiliser --parker_freq)", file=sys.stderr)
             return 1
