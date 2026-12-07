@@ -22,7 +22,7 @@ b = 6e-2            # Largeur (corde) des lames en m
 L = 50e-2           # Envergure (longueur) des lames en m
 N = 5               # Nombre de lames
 s = 60e-3            # Espacement entre les lames en m
-chi = 30           # Angle de décalage des lames en degrés
+chi = 0.0           # Angle de décalage des lames en RADIANS (convention solver Koch)
 
 # ------------ Paramètres numériques (ParamsKoch) ------------
 
@@ -34,4 +34,4 @@ N_x = 0             # Index du minimum local du déterminant retenu
 N_y = 0             # Mode transverse utilisé pour borner la recherche
 N_z = 0             # Réservé pour le solver Koch étendu à l'envergure
 
-M = 0             # Nombre de Mach de l'écoulement
+M = 0               # Nombre de Mach de l'écoulement

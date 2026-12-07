@@ -1,7 +1,11 @@
-
 """
 Construction des fichiers .geo pour le maillage et réalisation
-du maillage MEF avec GMSH.
+du maillage MEF avec Gmsh.
+
+Principe : les fichiers modèles (``GMSH_files/gmsh_FEM_<plan>.geo``) contiennent
+la géométrie paramétrée. ``_make_geo`` insère en tête du modèle les valeurs
+numériques du réseau et des paramètres MEF, puis Gmsh est appelé en ligne de
+commande pour produire le maillage (.msh) dans le dossier ``temp/``.
 """
 
 import shutil
@@ -22,8 +26,8 @@ def _get_cur_path() -> Path:
     """
     return Path(__file__).parent.resolve()
 
-mesh_xy_filename = str(_get_cur_path()) + 'temp/mesh_xy_temp.msh'
-mesh_yz_filename = str(_get_cur_path()) + 'temp/mesh_yz_temp.msh'
+mesh_xy_filename = str(_get_cur_path() / "temp" / "mesh_xy_temp.msh")
+mesh_yz_filename = str(_get_cur_path() / "temp" / "mesh_yz_temp.msh")
 
 
 # ---------------------------------------------------------------------
@@ -33,12 +37,12 @@ mesh_yz_filename = str(_get_cur_path()) + 'temp/mesh_yz_temp.msh'
 def _traitement_params_FEM(params: ParamsMEF, reseau: ReseauLames) -> None:
     """
     Calcule automatiquement les paramètres laissés nuls et les
-    actualise dans l'instance ParamsFEM à partir des dimensions
+    actualise dans l'instance ParamsMEF à partir des dimensions
     d'une instance de ReseauLames.
 
     Paramètres
     ----------
-    params : Instance de ParamsFEM.
+    params : Instance de ParamsMEF.
     reseau : Instance de ReseauLames.
     """
 
@@ -71,7 +75,7 @@ def _make_geo(
     Paramètres
     ----------
     reseau : Instance de ReseauLames.
-    params : Instance de ParamsFEM.
+    params : Instance de ParamsMEF.
     plane : Plan considéré ('xy' ou 'yz').
     """
 
@@ -79,13 +83,19 @@ def _make_geo(
     gmsh_path = base_path / "GMSH_files"
     temp_path = base_path / "temp"
 
+    # Création du dossier temporaire si nécessaire
+    temp_path.mkdir(parents=True, exist_ok=True)
+
     # Traitement des paramètres FEM
     _traitement_params_FEM(params, reseau)
 
-    # Construction des paramètres Gmsh
+    # Construction des paramètres Gmsh : seules les valeurs numériques sont
+    # injectées dans le fichier .geo (les paramètres chaînes comme ``element``
+    # ou ``vtu_name`` n'ont pas de sens pour Gmsh et casseraient son analyse).
     st = "".join(
         f"{name} = {value};\n"
         for name, value in reseau.__dict__.items()
+        if isinstance(value, (int, float))
     )
 
     st += "\n"
@@ -93,6 +103,7 @@ def _make_geo(
     st += "".join(
         f"{name} = {value};\n"
         for name, value in params.__dict__.items()
+        if isinstance(value, (int, float))
     )
 
     st += "\n"
@@ -146,7 +157,7 @@ def _create_mesh(plane: str) -> None:
     path_geo = temp_path / f"gmsh_FEM_{plane}_temp.geo"
 
     if not path_geo.is_file():
-        raise KeyError(
+        raise FileNotFoundError(
             f"Le fichier .geo {plane.upper()} n'a pas été créé"
         )
 
@@ -155,10 +166,11 @@ def _create_mesh(plane: str) -> None:
 
     if path_exec_gmsh is None:
         raise FileNotFoundError(
-            "Gmsh est introuvable. Vérifiez qu'il est bien installé"
+            "Gmsh est introuvable. Vérifiez qu'il est bien installé "
+            "(paquet système gmsh, ou « pip install gmsh »)"
         )
 
-    # Exécution de Gmsh
+    # Exécution de Gmsh (check=True : une erreur de maillage ne passe pas inaperçue)
     path_mesh = temp_path / f"mesh_{plane}_temp.msh"
 
     subprocess.run([
@@ -168,7 +180,7 @@ def _create_mesh(plane: str) -> None:
         "-o",
         str(path_mesh),
         "-nopopup"
-    ])
+    ], check=True)
 
 
 def create_mesh_xy() -> None:

@@ -4,12 +4,24 @@ Logiciel de calcul numerique (fréquences de Parker d'un réseau de lames)
 structuré autour de solvers autonomes.
 
 Chaque solver est un dossier dans `src/parker/solvers/` avec ses paramètres
-(`params.py`) et son implémentation (`solvers.py`).
+(`params.py`) et son implémentation (`solvers.py`) :
+
+| Solver | Nom (`solver_name`)         | Méthode                                    |
+|--------|-----------------------------|--------------------------------------------|
+| Koch   | `"Koch 2D"` / `"Koch 3D"`   | analytique (Wiener-Hopf)                   |
+| MEF    | `"MEF 2D"`                  | éléments finis (scikit-fem), maillage gmsh |
 
 ## Installation
 
 ```bash
 pip install -e ".[dev]"
+```
+
+Pour le solver MEF, l'exécutable gmsh est en plus nécessaire (paquet système,
+ou `pip install gmsh` via l'extra `mef`) :
+
+```bash
+pip install -e ".[dev,mef]"
 ```
 
 ## Utilisation
@@ -19,23 +31,27 @@ résultat au format JSON :
 
 ```bash
 # Avec le paquet installé
-leaf --params examples/params_koch2d.py --output resultats.json
+leaf --params examples/params_koch.py --output resultats.json
 
 # Ou directement depuis la racine du dépôt
-python -m src.cli --params examples/params_koch2d.py --output resultats.json
+python -m src.cli --params examples/params_mef.py --output resultats.json --output_mef resultats_mef
 ```
 
 Options de la ligne de commande :
 
-| Option            | Rôle                                                      |
-|-------------------|-----------------------------------------------------------|
-| `--params`, `-p`  | chemin du fichier `params.py` (obligatoire)               |
-| `--output`, `-o`  | chemin du fichier résultat JSON (défaut `resultats.json`) |
-| `--verbose`, `-v` | affiche les messages d'exécution détaillés                |
+| Option                  | Rôle                                                                      |
+|-------------------------|---------------------------------------------------------------------------|
+| `--params`, `-p`        | chemin du fichier `params.py` (obligatoire)                               |
+| `--output`, `-o`        | chemin du fichier résultat JSON (défaut `resultats.json`)                 |
+| `--output_mef`, `-omef` | dossier des sorties MEF (fichiers .vtu ; défaut : `vtu_name` de params)   |
+| `--parker_freq` / `--no-parker_freq` | type de calcul (activé par défaut)                           |
+| `--verbose`, `-v`       | affiche les messages d'exécution détaillés                                |
 
 Le fichier résultat JSON contient les valeurs calculées, le temps de
 résolution, ainsi que toutes les dimensions du réseau et les paramètres
-numériques utilisés (résultat autoporteur et reproductible).
+numériques utilisés (résultat autoporteur et reproductible). Les sorties
+graphiques du solver MEF (modes propres au format .vtu) s'ouvrent dans
+Paraview.
 
 Lancer les tests :
 
@@ -48,7 +64,7 @@ pytest
 Un fichier `params.py` est un simple script Python définissant des variables :
 
 ```python
-solver_name = "Koch 2D" | "Koch 3D"  # solver à utiliser
+solver_name = "Koch 2D"  # solver à utiliser
 
 # Géométrie du réseau de lames (ReseauLames)
 d = 2e-3       # Epaisseur des lames en m
@@ -56,31 +72,30 @@ b = 6e-2       # Largeur des lames en m
 L = 50e-2      # Envergure des lames en m
 N = 5          # Nombre de lames
 s = 6e-2       # Espacement entre les lames en m
-chi = 0.0      # Angle de décalage des lames en radians
+chi = 0.0      # Angle de décalage des lames en degrés
 
-# Paramètres numériques du solver (ParamsKoch)
-N_matrice = 2    # Troncature du système de Wiener-Hopf
-N_discret_x = 200  # Points du balayage grossier en K*
-N_sumsize = 50   # Troncature des produits infinis
-N_x = 0          # Index du minimum local retenu
-N_y = 0          # Mode transverse bornant la recherche
-M = 0.3          # Nombre de Mach
+# Paramètres numériques du solver (ParamsKoch ou ParamsMEF)
+...
 ```
 
-Un exemple complet est fourni dans `examples/params_koch.py`.
+Des exemples complets sont fournis dans `examples/` (`params_koch.py`,
+`params_mef.py`). Remarque : `chi` est exprimé en degrés pour tous les
+solvers ; chaque solver effectue sa propre conversion en radians.
 
 ## Arborescence
 
 ```
 src/
 ├── constants.py          # constantes physiques (vitesse du son...)
+├── utils/                # fonctions utilitaires transverses (conversions d'unités...)
 ├── parker/
 │   ├── core/             # socle commun : BaseSolver, modeles de donnees (ne depend de personne)
-│   └── solvers/          # un dossier par solver (params.py + solvers.py)
-├── io/                   # chargement des params, sauvegarde des resultats
-├── utils/                # Contient des fonctions utiles pour tous les modules du logiciel
+│   └── solvers/          # un dossier par solver (params.py + solvers.py + utilitaires)
+│       ├── koch/         # methode analytique de Koch
+│       └── mef/          # elements finis : maillage gmsh, resolution skfem, sortie .vtu
+├── io/                   # chargement des params, sauvegarde generique des resultats (JSON)
 ├── cli.py                # point d'entree ligne de commande (mince : parse et delegue)
-└── app.py                # orchestration : charge params -> lance solver -> sauvegarde
+└── app.py                # orchestration : charge params -> build -> run -> sauvegarde
 ```
 
 ## Ajouter un nouveau solver
@@ -89,8 +104,14 @@ src/
 2. Y définir une dataclass de paramètres dans `params.py` (avec un
    `__post_init__` de validation si nécessaire)
 3. Implémenter un `Solver(BaseSolver)` dans `solvers.py`, avec son
-   `SOLVER_NAME` et son attribut `param_num`
-4. L'importer dans `src/parker/solvers/__init__.py` pour l'enregistrer
+   `SOLVER_NAME`, son attribut `param_num` (classe des paramètres) et sa
+   méthode `run()` ; redéfinir `build()` si un pré-traitement est nécessaire
+   (ex : maillage)
+4. Importer le module dans `src/parker/solvers/__init__.py` pour
+   l'enregistrer : sans cet import, la classe n'est jamais chargée et
+   `BaseSolver.__subclasses__()` ne la verra pas
 
 Règle d'architecture : les dépendances ne vont que dans un sens
-(`core`/`utils` <- `solvers` <- `io`/`app`/`cli`).
+(`core` <- `solvers` <- `io`/`app`/`cli`). Les sorties spécifiques d'un
+solver (ex : .vtu) restent dans le dossier du solver ; `io` est réservé aux
+entrées/sorties génériques.

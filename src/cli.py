@@ -3,7 +3,7 @@ Point d'entrée ligne de commande de Leaf.
 
 Lance un calcul complet à partir d'un fichier ``params.py`` :
 
-    python -m src.cli --params examples/params_koch2d.py --output resultats.json
+    python -m src.cli --params examples/params_koch.py --output resultats.json
 
 (ou ``leaf --params ...`` après installation via ``pip install -e .``)
 """
@@ -23,11 +23,6 @@ def construire_parser() -> argparse.ArgumentParser:
         description="Lance un calcul de fréquences de Parker à partir d'un fichier de paramètres.",
     )
     parser.add_argument(
-        "--parker_freq", "-pfreq",
-        action='store_true',
-        help='calcul des fréquences de résonances de Parker pour un réseau de lames donné dans un fichier params.py'
-    )
-    parser.add_argument(
         "--params", "-p",
         required=True,
         type=Path,
@@ -38,6 +33,20 @@ def construire_parser() -> argparse.ArgumentParser:
         default="resultats.json",
         type=Path,
         help="chemin du fichier résultat à écrire (JSON, défaut : resultats.json)",
+    )
+    parser.add_argument(
+        "--output_mef", "-omef",
+        default=None,
+        type=Path,
+        help="dossier où écrire les sorties spécifiques de la MEF "
+             "(fichiers .vtu ; défaut : chemins définis dans params.py)",
+    )
+    parser.add_argument(
+        "--parker_freq", "-pfreq",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="calcul des fréquences de résonance de Parker pour un réseau de lames "
+             "donné dans le fichier params.py (activé par défaut)",
     )
     parser.add_argument(
         "-v", "--verbose",
@@ -62,6 +71,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.parker_freq:
             chemin_resultat = lancer_parker_freq(args.params, args.output, args.output_mef)
+        else:
+            print("Aucun calcul demandé (utiliser --parker_freq)", file=sys.stderr)
+            return 1
     except Exception as exc:  # erreur de params, de solver ou de calcul
         print(f"Erreur : {exc}", file=sys.stderr)
         return 1

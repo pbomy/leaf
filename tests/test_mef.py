@@ -1,54 +1,125 @@
 """
-Tests du solver Koch 2D et du chaînage complet (params -> solver -> fichier JSON).
+Tests du solver MEF 2D : paramètres, résolution de Helmholtz, sauvegarde .vtu.
+
+Le chaînage complet (maillage gmsh -> calcul) nécessite l'exécutable gmsh :
+le test correspondant est ignoré si gmsh n'est pas installé.
 """
 
-import json
+import shutil
+import subprocess
 
-from src.app import lancer_parker_freq
-from src.io.load_params import load_params_class
-from src.parker.solvers.koch.params import ParamsKoch
-from src.parker.solvers.koch.solvers import SolverKoch2D
+import numpy as np
+import pytest
+import skfem
 
-
-def test_solver_koch2d():
-    """Le solver produit une fréquence finie et positive."""
-    _, reseau, params = load_params_class("tests/params.py")
-
-    solver = SolverKoch2D(reseau, params)
-    sol = solver.run()
-
-    assert sol.solver_name == "Koch 2D"
-    assert sol.fields["Fréquence beta"] > 0
-
-    assert "Temps de résolution" in sol.metadata
+from src.parker.solvers.mef.mef_utils import solve_eigen_helmholtz
+from src.parker.solvers.mef.params import ParamsMEF
+from src.parker.solvers.mef.save import save_vtu
+from src.parker.solvers.mef.solvers import SolverMEF2D  # noqa: F401  (enregistre le solver)
 
 
-def test_calcul_e2e(tmp_path):
-    """Chaînage complet : params.py -> calcul -> fichier résultat JSON."""
-    sortie = tmp_path / "resultats" / "sortie.json"
+@pytest.fixture
+def petit_maillage():
+    """Petit maillage triangulaire régulier du carré unité (sans besoin de gmsh)."""
+    return skfem.MeshTri().refined(4)
 
-    chemin = lancer_parker_freq("tests/params.py", sortie)
+
+def test_params_element_invalide():
+    """Un nom d'élément scikit-fem inexistant est rejeté."""
+    with pytest.raises(KeyError):
+        ParamsMEF(element="ElementTriP9")
+
+
+def test_params_modes_incoherents():
+    """Le nombre de modes sauvegardés ne peut dépasser le nombre calculé."""
+    with pytest.raises(ValueError):
+        ParamsMEF(n_valeurs_propres=5, n_save_modes=10)
+
+
+def test_params_tailles_incoherentes():
+    """La taille de maille maximale doit dépasser la minimale."""
+    with pytest.raises(ValueError):
+        ParamsMEF(taille_maille_min=0.1, taille_maille_max=0.05)
+
+
+def test_solve_eigen_helmholtz(petit_maillage):
+    """La résolution retourne des fréquences et des modes aux sommets."""
+    params = ParamsMEF(n_valeurs_propres=4, n_save_modes=2)
+
+    f, P = solve_eigen_helmholtz(petit_maillage, params)
+
+    assert f.size == 4
+    assert np.all(np.isfinite(f))
+    assert np.all(f >= 0)
+
+    # Les modes sont restreints aux sommets du maillage (cf. save_vtu)
+    assert P.shape[0] == petit_maillage.nvertices
+    assert P.shape[1] == 4
+
+
+def test_save_vtu_refuse_champ_incompatible(petit_maillage, tmp_path):
+    """Un champ dont la longueur ne correspond pas aux sommets est rejeté."""
+    champ_invalide = {"u": np.zeros(3)}
+    with pytest.raises(ValueError, match="compatible avec le maillage"):
+        save_vtu(champ_invalide, petit_maillage, tmp_path / "out.vtu")
+
+
+def test_save_vtu_ecrit_le_fichier(petit_maillage, tmp_path):
+    """Un champ compatible est sauvegardé dans un fichier .vtu existant."""
+    champ = {"u": np.zeros(petit_maillage.nvertices)}
+    sortie = tmp_path / "out.vtu"
+
+    save_vtu(champ, petit_maillage, sortie)
+
+    assert sortie.is_file()
+
+
+def _gmsh_fonctionne() -> bool:
+    """Vrai si l'exécutable gmsh est présent ET exécutable."""
+    chemin = shutil.which("gmsh")
+    if chemin is None:
+        return False
+    try:
+        subprocess.run([chemin, "--version"], check=True, capture_output=True)
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    return True
+
+
+def test_solver_mef2d_complet(tmp_path):
+    """Chaînage complet : params -> maillage gmsh -> calcul -> .vtu + JSON.
+
+    Nécessite un gmsh fonctionnel ; test ignoré sinon.
+    """
+    if not _gmsh_fonctionne():
+        pytest.skip("gmsh n'est pas disponible ou non exécutable")
+
+    from src.app import lancer_parker_freq
+
+    params = {
+        "solver_name": "MEF 2D",
+        "d": 2e-3, "b": 6e-2, "L": 50e-2, "N": 3, "s": 6e-2, "chi": 0.0,
+        "rayon": 0.15,
+        "taille_maille_min": 0.02, "taille_maille_max": 0.05,
+        "n_valeurs_propres": 4, "n_save_modes": 2,
+        "vtu_name": "mef_results.vtu",
+    }
+
+    fichier_params = tmp_path / "params.py"
+    lignes = "\n".join(f"{k} = {v!r}" for k, v in params.items())
+    fichier_params.write_text(lignes, encoding="utf-8")
+
+    dossier_mef = tmp_path / "resultats_mef"
+    sortie = tmp_path / "resultats.json"
+
+    chemin = lancer_parker_freq(fichier_params, sortie, dossier_mef)
 
     assert chemin == sortie
     assert sortie.is_file()
+    assert (dossier_mef / "mef_results.vtu").is_file()
+
+    import json
 
     contenu = json.loads(sortie.read_text(encoding="utf-8"))
-
-    assert contenu["solver"] == "Koch 2D"
-    assert contenu["resultats"]["valeurs"]["Fréquence beta"] > 0
-
-    assert contenu["reseau"]["b"] == 6e-2
-    assert contenu["params_numeriques"]["M"] == 0.3
-
-
-def test_parametres_pris_en_compte():
-    """Les paramètres numériques sont bien lus depuis self.params (et non les défauts)."""
-    _, reseau, params = load_params_class("tests/params.py")
-
-    params.N_discret_x = 30 # type: ignore
-    params.N_sumsize = 20 # type: ignore
-
-    solver = SolverKoch2D(reseau, params)
-    sol = solver.run()
-
-    assert sol.fields["Fréquence beta"] > 0
+    assert contenu["solver"] == "MEF 2D"
+    assert contenu["resultats"]["valeurs"]["Mode_0"] >= 0

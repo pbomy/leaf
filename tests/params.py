@@ -1,6 +1,6 @@
 """
 Exemple de fichier de paramètres utilisé par les tests (même format que
-``examples/params_koch2d.py``).
+``examples/params_koch.py``).
 """
 
 # ------------ Choix du solver ------------
@@ -14,7 +14,7 @@ b = 6e-2            # Largeur (corde) des lames en m
 L = 50e-2           # Envergure (longueur) des lames en m
 N = 5               # Nombre de lames
 s = 6e-2            # Espacement entre les lames en m
-chi = 0.0           # Angle de décalage des lames en radians
+chi = 0.0           # Angle de décalage des lames en degrés
 
 # ------------ Paramètres numériques (ParamsKoch) ------------
 

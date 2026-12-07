@@ -10,11 +10,16 @@ requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",
     "scipy>=1.10",
+    "scikit-fem>=9",
+    "meshio>=5",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0",
+]
+mef = [
+    "gmsh>=4.11",   # fournit l'exécutable gmsh (maillage) ; un paquet système convient aussi
 ]
 
 [project.scripts]
