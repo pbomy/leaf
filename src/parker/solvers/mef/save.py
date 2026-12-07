@@ -7,6 +7,7 @@ Ce module est spécifique au solver MEF : il vit dans son paquet
 génériques (JSON).
 """
 
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +24,20 @@ def save_vtu(fields: dict, mesh: skfem.Mesh, filename: str | object) -> None:
     """
     filename = Path(filename)
     filename.parent.mkdir(parents=True, exist_ok=True)
+
+    # Avertissement : ParaView/VTK sous Windows ouvre les fichiers avec
+    # l'encodage de la locale système (souvent CP1252, limité à l'ASCII de
+    # base) et peut refuser un chemin contenant des accents, alors que
+    # l'écriture en Python (meshio) fonctionne sans problème.
+    if any(ord(c) > 127 for c in str(filename)):
+        warnings.warn(
+            f"Le chemin de sortie '{filename}' contient des caractères non ASCII "
+            "(accents, cédilles...). Le fichier est écrit correctement, mais "
+            "ParaView/VTK peut ne pas savoir l'ouvrir sous Windows. Utilisez de "
+            "préférence un chemin sans accents (ex : 'resultats_mef'), ou créez "
+            "un alias de dossier sans accent : "
+            "« mklink /J C:\\OutilsAero \"C:\\...\\Outils aéroacoustiques\" »."
+        )
 
     n_sommets = mesh.nvertices
 
