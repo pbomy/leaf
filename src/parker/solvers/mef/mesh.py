@@ -9,8 +9,7 @@ import subprocess
 from pathlib import Path
 
 from src.parker.core.models import ReseauLames
-from src.parker.solvers.fem.params import ParamsFEM
-
+from src.parker.solvers.mef.params import ParamsMEF
 
 # ---------------------------------------------------------------------
 # Gestion des chemins
@@ -23,12 +22,15 @@ def _get_cur_path() -> Path:
     """
     return Path(__file__).parent.resolve()
 
+mesh_xy_filename = str(_get_cur_path()) + 'temp/mesh_xy_temp.msh'
+mesh_yz_filename = str(_get_cur_path()) + 'temp/mesh_yz_temp.msh'
+
 
 # ---------------------------------------------------------------------
 # Traitement des paramètres FEM
 # ---------------------------------------------------------------------
 
-def _traitement_params_FEM(params: ParamsFEM, reseau: ReseauLames) -> None:
+def _traitement_params_FEM(params: ParamsMEF, reseau: ReseauLames) -> None:
     """
     Calcule automatiquement les paramètres laissés nuls et les
     actualise dans l'instance ParamsFEM à partir des dimensions
@@ -59,7 +61,7 @@ def _traitement_params_FEM(params: ParamsFEM, reseau: ReseauLames) -> None:
 
 def _make_geo(
     reseau: ReseauLames,
-    params: ParamsFEM,
+    params: ParamsMEF,
     plane: str
 ) -> None:
     """
@@ -111,14 +113,14 @@ def _make_geo(
         f.writelines(flines)
 
 
-def make_xy_geo(reseau: ReseauLames, params: ParamsFEM) -> None:
+def make_xy_geo(reseau: ReseauLames, params: ParamsMEF) -> None:
     """
     Crée le fichier .geo temporaire pour le maillage dans le plan XY.
     """
     _make_geo(reseau, params, "xy")
 
 
-def make_yz_geo(reseau: ReseauLames, params: ParamsFEM) -> None:
+def make_yz_geo(reseau: ReseauLames, params: ParamsMEF) -> None:
     """
     Crée le fichier .geo temporaire pour le maillage dans le plan YZ.
     """

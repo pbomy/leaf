@@ -40,12 +40,6 @@ def construire_parser() -> argparse.ArgumentParser:
         help="chemin du fichier résultat à écrire (JSON, défaut : resultats.json)",
     )
     parser.add_argument(
-        "--output_mef", "-omef",
-        required=False,
-        type=Path,
-        help="chemin du dossier qui contiendra les fichiers résultats d'une MEF"
-    )
-    parser.add_argument(
         "-v", "--verbose",
         action="store_true",
         help="affiche les messages d'exécution détaillés",

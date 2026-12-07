@@ -43,10 +43,20 @@ def lancer_parker_freq(fichier_params: str | Path, fichier_sortie: str | Path, d
     else:
         solver = solver_class(reseau, parametres)
 
-    logger.info("Solver '%s' : lancement du calcul", solver_name)
-
     # 3. Exécution du calcul
-    resultats: Resultats = solver.run()
+    if 'MEF' in solver_name:
+        logger.info("Solver '%s' : création du maillage", solver_name)
+        solver.build_mesh()
+
+        from src.parker.solvers.mef.mesh import mesh_xy_filename
+        dossier_mesh = mesh_xy_filename.replace('mesh_xy_temp.msh','')      
+        logger.info(f"Maillage enregistré dans le dossier {dossier_mesh}")
+
+        logger.info(f"Solver {solver_name} : résolution du problème aux valeurs propres")
+        resultats: Resultats = solver.run()
+    else:
+        logger.info("Solver '%s' : lancement du calcul", solver_name)
+        resultats: Resultats = solver.run()
 
     # 4. Sauvegarde du fichier résultat
     chemin_sortie = enregistrer_resultats(resultats, reseau, parametres, fichier_sortie)
