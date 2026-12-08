@@ -19,7 +19,7 @@ Disk(1) = {0,0,0,rayon,rayon};
 // ----------------------
 For i In {0:N-1}
     y_pos = -stack_height/2 + i*(d+s);
-    Rectangle(10+i) = {-b/2, y_pos, 0, b, d};
+    Rectangle(10+i) = {-L/2, y_pos, 0, L, d};
 EndFor
 
 // ----------------------
