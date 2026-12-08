@@ -50,7 +50,7 @@ def _traitement_params_FEM(params: ParamsMEF, reseau: ReseauLames) -> None:
         L_y = reseau.d * reseau.N + reseau.s * (reseau.N - 1)
         L_z = reseau.L
 
-        params.rayon = 1.5 * max(L_y, L_z) / 2
+        params.rayon = 2 * max(L_y, L_z) / 2
 
     if params.taille_maille_min == 0:
         params.taille_maille_min = reseau.d
