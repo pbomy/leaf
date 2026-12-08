@@ -1,6 +1,20 @@
 """
 Contient les fonctions permettant de construire et résoudre le problème
-aux valeurs propres de la méthode aux éléments finis (équation de Helmholtz).
+aux valeurs propres de la méthode aux éléments finis (équation de Helmholtz),
+ainsi que le tri des modes propres selon leur énergie.
+
+Principe du tri énergétique
+---------------------------
+Un mode de Parker est un mode acoustique concentré au sein du réseau de
+lames. Après résolution du problème aux valeurs propres, chaque mode est
+donc caractérisé par le rapport
+
+    ratio = énergie moyenne DANS le réseau / énergie moyenne HORS du réseau
+
+Plus ce rapport est élevé, plus le mode a de chances d'être un mode de
+Parker. Les modes sont donc triés par ratio décroissant avant sauvegarde,
+de sorte que les premiers modes du fichier .vtu soient les meilleurs
+candidats.
 """
 
 import inspect
@@ -92,9 +106,12 @@ def solve_eigen_helmholtz(mesh: Mesh, params: ParamsMEF) -> tuple[np.ndarray, np
     Retour
     ------
     f : vecteur contenant les fréquences propres (Hz)
-    P : matrice dont la colonne i contient le mode propre i, restreint aux
-        sommets du maillage (longueur = mesh.nvertices), prêt pour la
-        sauvegarde .vtu (cf. ``save_vtu``)
+    P : matrice dont la colonne i contient le mode propre i, exprimé sur
+        l'ensemble des degrés de liberté de la base (longueur = base.N)
+    base : la base scikit-fem utilisée pour la résolution ; permet
+        notamment de retrouver les degrés de liberté aux sommets du
+        maillage (``base.nodal_dofs``) pour la sauvegarde .vtu
+        (cf. ``save_vtu``)
     """
     mesh = _limite_ext(mesh)
     base = _make_basis(mesh, params)
@@ -109,22 +126,38 @@ def solve_eigen_helmholtz(mesh: Mesh, params: ParamsMEF) -> tuple[np.ndarray, np
     # faible ; on l'écrase à zéro avant la racine carrée.
     f = np.sqrt(np.clip(k, 0.0, None)) / 2 / np.pi * c_0
 
-    # Modes propres unitaires
-    for i in range(len(P[0,:])):
-        P[:,i] = P[:,i]/np.max(np.abs(P[:,i]))
+    # Modes propres unitaires : chaque colonne est divisée par son maximum
+    # absolu, de sorte que max(|P_i|) = 1 (opération vectorisée, équivalente
+    # à une boucle sur les colonnes).
+    P = P / np.max(np.abs(P), axis=0)
 
     return f, P, base
 
-def _is_in_reseau(x:np.ndarray, reseau:ReseauLames, plane:str) -> np.ndarray:
+
+def _is_in_reseau(x: np.ndarray, reseau: ReseauLames, plane: str) -> np.ndarray:
     """
-    Renvoie un booléen True si la coordonnée de la maille est comprise dans le réseau de lames, False sinon.
-    plane est soit 'xy' ou 'yz'
+    Renvoie un masque booléen : True si la coordonnée x (colonne = point du
+    maillage) est comprise dans le réseau de lames, False sinon.
+
+    Paramètres
+    ----------
+    x : tableau (2, n_points) des coordonnées dans le plan considéré
+    reseau : géométrie du réseau de lames
+    plane : plan de calcul, 'xy' (section horizontale, lames inclinées
+        d'un angle chi) ou 'yz' (section verticale, rectangle englobant)
+
+    Lève ValueError si plane n'est ni 'xy' ni 'yz' (au lieu de renvoyer
+    implicitement None, ce qui aurait fait échouer le calcul plus loin
+    avec un message obscur).
     """
     r = reseau
     if plane == 'xy':
+        # Bande inclinée épousant les lames : la hauteur Ly englobe les N
+        # lames d'épaisseur d et les (N-1) espacements s ; la largeur Lx
+        # suit l'inclinaison d'angle chi des lames.
         chi_rad = _deg_to_rad(r.chi)
         Lx = r.b + (r.N - 1) * r.s * np.sin(chi_rad)
-        Ly =  r.d * r.N + r.s * (r.N - 1)
+        Ly = r.d * r.N + r.s * (r.N - 1)
 
         return (
             (x[1] >= -Ly / 2)
@@ -134,7 +167,9 @@ def _is_in_reseau(x:np.ndarray, reseau:ReseauLames, plane:str) -> np.ndarray:
         )
 
     elif plane == 'yz':
-        Ly =  r.d * r.N + r.s * (r.N - 1)
+        # Rectangle englobant : hauteur Ly identique au plan xy,
+        # largeur Lz = envergure des lames.
+        Ly = r.d * r.N + r.s * (r.N - 1)
         Lz = r.L
 
         return (
@@ -144,89 +179,168 @@ def _is_in_reseau(x:np.ndarray, reseau:ReseauLames, plane:str) -> np.ndarray:
             & (x[1] <= Lz / 2)
         )
 
-def is_in_reseau_xy(x:np.ndarray, reseau:ReseauLames) -> np.ndarray:
+    raise ValueError(f"plan inconnu : {plane!r} (attendu 'xy' ou 'yz')")
+
+
+def is_in_reseau_xy(x: np.ndarray, reseau: ReseauLames) -> np.ndarray:
+    """Masque du réseau de lames dans le plan xy (cf. ``_is_in_reseau``)."""
     return _is_in_reseau(x, reseau, plane='xy')
 
-def is_in_reseau_yz(x:np.ndarray, reseau:ReseauLames) -> np.ndarray:
+
+def is_in_reseau_yz(x: np.ndarray, reseau: ReseauLames) -> np.ndarray:
+    """Masque du réseau de lames dans le plan yz (cf. ``_is_in_reseau``)."""
     return _is_in_reseau(x, reseau, plane='yz')
+
 
 @Functional
 def _integrate_P(w):
+    """Forme fonctionnelle : intégrale du champ interpolé P sur la base."""
     return w.P
 
-def _integrate_field(base:Basis, P:np.ndarray) -> float:
+
+def _integrate_field(base: Basis, P: np.ndarray) -> float:
+    """
+    Intègre le champ P (exprimé sur les degrés de liberté de base) sur
+    les éléments portés par base.
+    """
     P_interp = base.interpolate(P)
     return _integrate_P.assemble(base, P=P_interp)
 
-def get_energy(mesh:Mesh, element:Element, reseau:ReseauLames, P:np.ndarray, plane:str) -> tuple[float, float]:
+
+def _construire_bases_reseau(
+    mesh: Mesh,
+    element: Element,
+    reseau: ReseauLames,
+    plane: str,
+) -> tuple[Basis, Basis]:
     """
-    Renvoie l'énergie moyenne comprise au sein du réseau et en dehors
+    Découpe le maillage en deux sous-domaines ('in_reseau' / 'out_reseau')
+    puis construit les bases restreintes à chacun d'eux.
+
+    Les bases restreintes conservent la numérotation GLOBALE des degrés de
+    liberté : un champ calculé sur la base complète (ex. un mode propre
+    issu de ``solve_eigen_helmholtz``) peut donc être intégré directement
+    sur chacune d'elles.
+
+    Paramètres
+    ----------
+    mesh : maillage du plan de calcul
+    element : instance de l'élément fini scikit-fem (ex. ``ElementTriP2()``)
+    reseau : géométrie du réseau de lames
+    plane : 'xy' ou 'yz'
+
+    Retour
+    ------
+    (base_in_reseau, base_out_reseau)
     """
     if plane == 'xy':
-        new_mesh = mesh.with_subdomains({
-            'in_reseau': lambda x: is_in_reseau_xy(x, reseau),
-            'out_reseau': lambda x : ~is_in_reseau_xy(x, reseau)
-        })
-        base = Basis(new_mesh, element)
-        base_in_reseau = base.with_elements('in_reseau')
-        base_out_reseau = base.with_elements('out_reseau')
-
-        ones = np.ones(base.N)
-        area_in_reseau  = _integrate_field(base_in_reseau, ones)
-        area_out_reseau = _integrate_field(base_out_reseau, ones)
-
-        E_in  = _integrate_field(base_in_reseau, P**2) / area_in_reseau
-        E_out = _integrate_field(base_out_reseau, P**2) / area_out_reseau
-
-        return E_in, E_out
-
+        predicate = lambda x: is_in_reseau_xy(x, reseau)  # noqa: E731
     elif plane == 'yz':
-        new_mesh = mesh.with_subdomains({
-            'in_reseau': lambda x: is_in_reseau_yz(x, reseau),
-            'out_reseau': lambda x : ~is_in_reseau_yz(x, reseau)
-        })
-        base_in_reseau = Basis(
-            new_mesh,
-            element,
-            elements='in_reseau'
-        )
-        base_out_reseau = Basis(
-            new_mesh,
-            element,
-            elements='out_reseau'
-        )
+        predicate = lambda x: is_in_reseau_yz(x, reseau)  # noqa: E731
+    else:
+        raise ValueError(f"plan inconnu : {plane!r} (attendu 'xy' ou 'yz')")
 
-        area_in_reseau  = _integrate_field(base_in_reseau, np.ones(np.shape(P)))
-        area_out_reseau = _integrate_field(base_out_reseau, np.ones(np.shape(P)))
+    new_mesh = mesh.with_subdomains({
+        'in_reseau': predicate,
+        'out_reseau': lambda x: ~predicate(x),
+    })
 
-        E_in  = _integrate_field(base_in_reseau, P**2) / area_in_reseau
-        E_out = _integrate_field(base_out_reseau, P**2) / area_out_reseau
+    # Base complète sur le maillage découpé, puis restriction aux éléments
+    # de chaque sous-domaine (même résultat que Basis(new_mesh, element,
+    # elements=...), la numérotation globale des ddls étant conservée).
+    base = Basis(new_mesh, element)
+    base_in_reseau = base.with_elements('in_reseau')
+    base_out_reseau = base.with_elements('out_reseau')
 
-        return E_in, E_out       
+    return base_in_reseau, base_out_reseau
 
 
-def _sort_power(mesh:Mesh, params:ParamsMEF, reseau:ReseauLames, P:np.ndarray, f:np.ndarray, plane=str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def get_energy(mesh: Mesh, element: Element, reseau: ReseauLames, P: np.ndarray, plane: str) -> tuple[float, float]:
     """
-    Trie les modes et fréquences de Parker du plan selon le rapport entre l'énergie acoustique
-    comprise dans le réseau de lames et celle hors du domaine.
-    Retourne la liste des ratios d'énergie dans triées dans l'ordre décroissants et les vecteurs propres triés en accord
+    Renvoie l'énergie moyenne comprise au sein du réseau et en dehors.
+
+    Paramètres
+    ----------
+    mesh : maillage du plan de calcul
+    element : instance de l'élément fini scikit-fem (ex. ``ElementTriP2()``)
+    reseau : géométrie du réseau de lames
+    P : mode propre exprimé sur les degrés de liberté de la base complète
+    plane : 'xy' ou 'yz'
+
+    Retour
+    ------
+    (E_in, E_out) : énergie moyenne du mode dans le réseau et hors du réseau
+        (intégrale de P² normalisée par l'aire du sous-domaine considéré)
     """
-    l_ratio = []
+    base_in_reseau, base_out_reseau = _construire_bases_reseau(mesh, element, reseau, plane)
+
+    # Aires des deux sous-domaines (intégrale de 1)
+    ones = np.ones(base_in_reseau.N)
+    area_in_reseau = _integrate_field(base_in_reseau, ones)
+    area_out_reseau = _integrate_field(base_out_reseau, ones)
+
+    E_in = _integrate_field(base_in_reseau, P**2) / area_in_reseau
+    E_out = _integrate_field(base_out_reseau, P**2) / area_out_reseau
+
+    return E_in, E_out
+
+
+def _sort_power(mesh: Mesh, params: ParamsMEF, reseau: ReseauLames, P: np.ndarray, f: np.ndarray, plane: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Trie les modes et fréquences du plan selon le rapport entre l'énergie
+    acoustique comprise dans le réseau de lames et celle hors du réseau.
+
+    Paramètres
+    ----------
+    mesh : maillage du plan de calcul
+    params : paramètres numériques de la MEF (fournit l'élément fini)
+    reseau : géométrie du réseau de lames
+    P : matrice des modes (une colonne par mode), exprimée sur tous les
+        degrés de liberté de la base
+    f : vecteur des fréquences propres associées (Hz)
+    plane : 'xy' ou 'yz'
+
+    Retour
+    ------
+    (l_ratio, P_triees, f_triees) : ratios E_in/E_out triés par ordre
+        décroissant, modes et fréquences réordonnés en conséquence.
+    """
+    # Résolution de l'élément fini une seule fois (et non par mode)
     element = getattr(skfem, params.element)
+    element = element() if inspect.isclass(element) else element
+
+    # --- Calculs invariants construits UNE SEULE FOIS (hors de la boucle) ---
+    # Le découpage du maillage, les bases restreintes et les aires des
+    # sous-domaines ne dépendent pas du mode : les recréer à chaque
+    # itération était le point coûtant de la version initiale.
+    base_in_reseau, base_out_reseau = _construire_bases_reseau(mesh, element, reseau, plane)
+    ones = np.ones(base_in_reseau.N)
+    area_in_reseau = _integrate_field(base_in_reseau, ones)
+    area_out_reseau = _integrate_field(base_out_reseau, ones)
+
+    # Une ligne de P par mode
     P = P.T
-    for i in range(len(P)):
-        P_i = P[i]
-        E_in, E_out = get_energy(mesh, element() if inspect.isclass(element) else element, reseau, P_i, plane)
-        l_ratio.append(E_in/E_out)
-        
-    l_sorted = zip(l_ratio, P[:,], f)
-    l_sorted = sorted(l_sorted, reverse=True)
-    l_ratio, P, f = zip(*l_sorted)
+    l_ratio = []
+    for P_i in P:
+        # Énergie moyenne = intégrale de P² normalisée par l'aire
+        E_in = _integrate_field(base_in_reseau, P_i**2) / area_in_reseau
+        E_out = _integrate_field(base_out_reseau, P_i**2) / area_out_reseau
+        l_ratio.append(E_in / E_out)
 
-    return np.array(l_ratio), np.array(P).T, np.array(f)
+    # Tri décroissant sur le seul ratio : la clé explicite évite de comparer
+    # les tableaux numpy entre eux (erreur) si deux ratios sont égaux.
+    l_sorted = sorted(zip(l_ratio, P, f), key=lambda t: t[0], reverse=True)
+    l_ratio, P_triees, f_triees = zip(*l_sorted)
 
-def sort_power_xy(mesh:Mesh, params:ParamsMEF, reseau:ReseauLames, P:np.ndarray, f:np.ndarray,) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    # Remise des modes en colonnes (une colonne par mode)
+    return np.array(l_ratio), np.array(P_triees).T, np.array(f_triees)
+
+
+def sort_power_xy(mesh: Mesh, params: ParamsMEF, reseau: ReseauLames, P: np.ndarray, f: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Tri énergétique des modes du plan XY (cf. ``_sort_power``)."""
     return _sort_power(mesh, params, reseau, P, f, 'xy')
 
-def sort_power_yz(mesh:Mesh, params:ParamsMEF, reseau:ReseauLames, P:np.ndarray, f:np.ndarray,) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+
+def sort_power_yz(mesh: Mesh, params: ParamsMEF, reseau: ReseauLames, P: np.ndarray, f: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Tri énergétique des modes du plan YZ (cf. ``_sort_power``)."""
     return _sort_power(mesh, params, reseau, P, f, 'yz')

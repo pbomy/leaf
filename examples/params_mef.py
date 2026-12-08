@@ -12,7 +12,7 @@ solveur pour Koch).
 
 Nécessite l'exécutable gmsh (paquet système, ou « pip install gmsh »).
 
-Les modes propres sont écrits dans le fichier ``vtu_name`` ci-dessous (un
+Les modes propres sont écrits dans le dossier ``vtu_dir`` ci-dessous (un
 chemin relatif se réfère au répertoire depuis lequel la commande est lancée,
 les dossiers parents étant créés automatiquement). Lancer le calcul avec :
 

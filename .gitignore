@@ -8,3 +8,5 @@ dist/
 resultats/
 .vscode/
 src/parker/solvers/mef/temp/
+resultats_mef/
+resultats.json

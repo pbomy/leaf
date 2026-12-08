@@ -75,8 +75,8 @@ class SolverMEF2D(BaseSolver):
         f, P, base = solve_eigen_helmholtz(mesh, self.param_MEF)
 
         l_ratio, P, f = sort_power_xy(mesh, self.param_MEF, self.reseau, P, f)
-        # Fichier .vtu de sortie : chemin défini par vtu_dir dans params.py
-        vtu_path = self.param_MEF.vtu_dir + '/resultat_MEF2D.vtu'
+        # Fichier .vtu de sortie : dossier défini par vtu_dir dans params.py
+        vtu_path = Path(self.param_MEF.vtu_dir) / 'resultat_MEF2D.vtu'
 
         resultats = Resultats(solver_name=self.SOLVER_NAME)
         d_vtu: dict[str, object] = {}
@@ -115,13 +115,20 @@ class SolverMEF3D(BaseSolver):
         # Alias de lisibilité vers les paramètres numériques de la MEF
         self.param_MEF = self.params
 
-    def build_mesh(self) -> None:
-        """Génère le fichier .geo paramétré puis lance le maillage Gmsh du plan XY et YZ."""
+    def build_mesh_xy(self) -> None:
+        """Génère le fichier .geo paramétré puis lance le maillage Gmsh du plan XY."""
         make_xy_geo(self.reseau, self.param_MEF)
         create_mesh_xy()
 
+    def build_mesh_yz(self) -> None:
+        """Génère le fichier .geo paramétré puis lance le maillage Gmsh du plan YZ."""
         make_yz_geo(self.reseau, self.param_MEF)
         create_mesh_yz()
+
+    def build_mesh(self) -> None:
+        """Maillage complet : plan XY puis plan YZ."""
+        self.build_mesh_xy()
+        self.build_mesh_yz()
 
     def build(self) -> None:
         """Préparation du calcul : création du maillage."""
@@ -137,24 +144,24 @@ class SolverMEF3D(BaseSolver):
         """
         t0 = time.perf_counter()
 
-        # Maillage : construit par build() ; reconstruction automatique s'il manque
+        # Maillage : construit par build() ; reconstruction plan par plan si un fichier manque
         if not Path(mesh_xy_filename).is_file():
-            self.build_mesh()
+            self.build_mesh_xy()
 
         mesh_xy = Mesh.load(mesh_xy_filename)
         f_xy, P_xy, base_xy = solve_eigen_helmholtz(mesh_xy, self.param_MEF)
         l_ratio_xy, P_xy, f_xy = sort_power_xy(mesh_xy, self.param_MEF, self.reseau, P_xy, f_xy)
 
         if not Path(mesh_yz_filename).is_file():
-            self.build_mesh()
+            self.build_mesh_yz()
 
         mesh_yz = Mesh.load(mesh_yz_filename)
         f_yz, P_yz, base_yz = solve_eigen_helmholtz(mesh_yz, self.param_MEF)
         l_ratio_yz, P_yz, f_yz = sort_power_yz(mesh_yz, self.param_MEF, self.reseau, P_yz, f_yz)
 
-        # Fichier .vtu de sortie : chemin défini par vtu_dir dans params.py
-        vtu_path_xy = self.param_MEF.vtu_dir + '/resultat_MEF3D_xy.vtu'
-        vtu_path_yz = self.param_MEF.vtu_dir + '/resultat_MEF3D_yz.vtu'
+        # Fichiers .vtu de sortie : dossier défini par vtu_dir dans params.py
+        vtu_path_xy = Path(self.param_MEF.vtu_dir) / 'resultat_MEF3D_xy.vtu'
+        vtu_path_yz = Path(self.param_MEF.vtu_dir) / 'resultat_MEF3D_yz.vtu'
 
         resultats = Resultats(solver_name=self.SOLVER_NAME)
 
@@ -167,7 +174,7 @@ class SolverMEF3D(BaseSolver):
         save_vtu(d_vtu_xy, mesh_xy, vtu_path_xy)
 
         for i in range(n_modes_xy):
-            resultats.add_field(f"Ratio energie mode XY {i}", l_ratio_xy[i])
+            resultats.add_field(f"Ratio energie mode XY {i+1}", l_ratio_xy[i])
 
         # YZ
         d_vtu_yz: dict[str, object] = {}

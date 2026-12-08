@@ -24,7 +24,7 @@ class ParamsMEF:
     element: str = 'ElementTriP2'       # Nom de la classe scikit-fem de l'élément utilisé pour les éléments de la MEF
     n_valeurs_propres: int = 500        # Nombre de modes propres à calculer
     n_save_modes: int = 10              # Nombre de modes à sauvegarder (doit être <= n_valeurs_propres)
-    vtu_dir: str = 'resultats_mef/' # Nom du fichier .vtu qui contiendra les modes propres
+    vtu_dir: str = 'resultats_mef/' # Dossier d'enregistrement des fichiers .vtu des modes propres (dossiers parents créés au besoin ; chemin relatif au répertoire de lancement)
 
     def __post_init__(self) -> None:
         # --- Cohérence des dimensions du maillage ---
