@@ -13,7 +13,7 @@ import logging
 import sys
 from pathlib import Path
 
-from src.app import lancer_calcul
+from src.app import lancer_parker_freq
 
 
 def construire_parser() -> argparse.ArgumentParser:
@@ -21,6 +21,11 @@ def construire_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="leaf",
         description="Lance un calcul de fréquences de Parker à partir d'un fichier de paramètres.",
+    )
+    parser.add_argument(
+        "--parker_freq", "-pfreq",
+        action='store_true',
+        help='calcul des fréquences de résonances de Parker pour un réseau de lames donné dans un fichier params.py'
     )
     parser.add_argument(
         "--params", "-p",
@@ -33,6 +38,12 @@ def construire_parser() -> argparse.ArgumentParser:
         default="resultats.json",
         type=Path,
         help="chemin du fichier résultat à écrire (JSON, défaut : resultats.json)",
+    )
+    parser.add_argument(
+        "--output_mef", "-omef",
+        required=False,
+        type=Path,
+        help="chemin du dossier qui contiendra les fichiers résultats d'une MEF"
     )
     parser.add_argument(
         "-v", "--verbose",
@@ -55,7 +66,8 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     try:
-        chemin_resultat = lancer_calcul(args.params, args.output)
+        if args.parker_freq:
+            chemin_resultat = lancer_parker_freq(args.params, args.output, args.output_mef)
     except Exception as exc:  # erreur de params, de solver ou de calcul
         print(f"Erreur : {exc}", file=sys.stderr)
         return 1
