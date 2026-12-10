@@ -25,7 +25,7 @@ from src.parker.solvers.mef.mef_utils import (
     solve_eigen_helmholtz,
     sort_power_xy, sort_power_yz
 )
-
+from src.parker.core.strouhal_lame import _determ_St
 
 class SolverMEF2D(BaseSolver):
     """
@@ -88,6 +88,8 @@ class SolverMEF2D(BaseSolver):
 
         for i in range(n_modes):
             resultats.add_field(f"Ratio energie mode {i+1}", l_ratio[i])
+
+        resultats.add_field("Nombre de Strouhal", _determ_St(self.reseau.b, self.reseau.d))
 
         resultats.metadata["Temps de résolution"] = f"{time.perf_counter() - t0:.6f} s"
         resultats.metadata["Fichier vtu"] = str(vtu_path)
@@ -186,6 +188,8 @@ class SolverMEF3D(BaseSolver):
 
         for i in range(n_modes_yz):
             resultats.add_field(f"Ratio energie mode YZ {i}", l_ratio_yz[i])
+
+        resultats.add_field("Nombre de Strouhal", _determ_St(self.reseau.b, self.reseau.d))
 
         resultats.metadata["Temps de résolution"] = f"{time.perf_counter() - t0:.6f} s"
         resultats.metadata["Fichier vtu XY"] = str(vtu_path_xy)

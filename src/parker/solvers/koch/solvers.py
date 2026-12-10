@@ -79,8 +79,13 @@ class SolverKoch3D(BaseSolver):
             p.N_matrice, p.N_discret_x, p.N_sumsize,
         )
 
+        St_lame = _determ_St(r.b, r.d)   # Nombre de Strouhal de la lame
+        U_infty = _f_to_U(St_lame, r.d, f)
+
         resultats = Resultats(solver_name=self.SOLVER_NAME)
         resultats.add_field(f"Fréquence ({p.N_x}, {p.N_y})", f)
+        resultats.add_field("Nombre de Strouhal", St_lame)
+        resultats.add_field("Vitesse d'écoulement (km/h)", _ms_to_kmh(U_infty))
         resultats.metadata["Temps de résolution"] = f"{time.perf_counter() - t0:.6f} s"
 
         return resultats
