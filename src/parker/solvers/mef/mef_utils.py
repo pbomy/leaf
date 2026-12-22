@@ -80,7 +80,7 @@ def _make_basis(mesh: Mesh, params: ParamsMEF) -> Basis:
     (ex : ``'ElementTriP2'``), défini au niveau du module ``skfem``.
     """
     element = getattr(skfem, params.element)
-    return Basis(mesh, element() if inspect.isclass(element) else element)
+    return Basis(mesh, element() if inspect.isclass(element) else element) # type: ignore
 
 
 def _build_matrices(base: Basis) -> tuple[np.ndarray, np.ndarray]:
@@ -313,7 +313,7 @@ def _sort_power(mesh: Mesh, params: ParamsMEF, reseau: ReseauLames, P: np.ndarra
     # Le découpage du maillage, les bases restreintes et les aires des
     # sous-domaines ne dépendent pas du mode : les recréer à chaque
     # itération était le point coûtant de la version initiale.
-    base_in_reseau, base_out_reseau = _construire_bases_reseau(mesh, element, reseau, plane)
+    base_in_reseau, base_out_reseau = _construire_bases_reseau(mesh, element, reseau, plane) # type: ignore
     ones = np.ones(base_in_reseau.N)
     area_in_reseau = _integrate_field(base_in_reseau, ones)
     area_out_reseau = _integrate_field(base_out_reseau, ones)

@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 from skfem import Mesh
-import numpy as np
+from concurrent.futures import ProcessPoolExecutor
 
 from src.parker.core.base import BaseSolver
 from src.parker.core.models import ReseauLames, Resultats
@@ -50,7 +50,7 @@ class SolverMEF2D(BaseSolver):
 
     def build_mesh(self) -> None:
         """Génère le fichier .geo paramétré puis lance le maillage Gmsh du plan XY."""
-        make_xy_geo(self.reseau, self.param_MEF)
+        make_xy_geo(self.reseau, self.param_MEF) # type: ignore
         create_mesh_xy()
 
     def build(self) -> None:
@@ -74,7 +74,7 @@ class SolverMEF2D(BaseSolver):
         mesh = Mesh.load(mesh_xy_filename)
         f, P, base = solve_eigen_helmholtz(mesh, self.param_MEF)
 
-        l_ratio, P, f = sort_power_xy(mesh, self.param_MEF, self.reseau, P, f)
+        l_ratio, P, f = sort_power_xy(mesh, self.param_MEF, self.reseau, P, f) # type: ignore
         # Fichier .vtu de sortie : dossier défini par vtu_dir dans params.py
         vtu_path = Path(self.param_MEF.vtu_dir) / 'resultat_MEF2D.vtu'
 
@@ -83,7 +83,7 @@ class SolverMEF2D(BaseSolver):
         n_modes = min(self.param_MEF.n_save_modes, len(f))
         for i in range(n_modes):
             resultats.add_field(f"Mode {i+1}", f[i])
-            d_vtu[f"Mode {i+1}"] = P[base.nodal_dofs[0], i]
+            d_vtu[f"Mode {i+1}"] = P[base.nodal_dofs[0], i] # type: ignore
         save_vtu(d_vtu, mesh, vtu_path)
 
         for i in range(n_modes):
@@ -119,18 +119,18 @@ class SolverMEF3D(BaseSolver):
 
     def build_mesh_xy(self) -> None:
         """Génère le fichier .geo paramétré puis lance le maillage Gmsh du plan XY."""
-        make_xy_geo(self.reseau, self.param_MEF)
+        make_xy_geo(self.reseau, self.param_MEF) # type: ignore
         create_mesh_xy()
 
     def build_mesh_yz(self) -> None:
         """Génère le fichier .geo paramétré puis lance le maillage Gmsh du plan YZ."""
-        make_yz_geo(self.reseau, self.param_MEF)
+        make_yz_geo(self.reseau, self.param_MEF) # type: ignore
         create_mesh_yz()
 
     def build_mesh(self) -> None:
         """Maillage complet : plan XY puis plan YZ."""
         self.build_mesh_xy()
-        self.build_mesh_yz()
+        self. build_mesh_yz()
 
     def build(self) -> None:
         """Préparation du calcul : création du maillage."""
@@ -151,15 +151,21 @@ class SolverMEF3D(BaseSolver):
             self.build_mesh_xy()
 
         mesh_xy = Mesh.load(mesh_xy_filename)
-        f_xy, P_xy, base_xy = solve_eigen_helmholtz(mesh_xy, self.param_MEF)
-        l_ratio_xy, P_xy, f_xy = sort_power_xy(mesh_xy, self.param_MEF, self.reseau, P_xy, f_xy)
 
         if not Path(mesh_yz_filename).is_file():
             self.build_mesh_yz()
 
         mesh_yz = Mesh.load(mesh_yz_filename)
-        f_yz, P_yz, base_yz = solve_eigen_helmholtz(mesh_yz, self.param_MEF)
-        l_ratio_yz, P_yz, f_yz = sort_power_yz(mesh_yz, self.param_MEF, self.reseau, P_yz, f_yz)
+
+        with ProcessPoolExecutor(max_workers=2) as executor:
+            future1 = executor.submit(solve_eigen_helmholtz, mesh_xy, self.param_MEF)
+            future2 = executor.submit(solve_eigen_helmholtz, mesh_yz, self.param_MEF)
+
+        f_xy, P_xy, base_xy = future1.result()
+        f_yz, P_yz, base_yz = future2.result()
+        
+        l_ratio_xy, P_xy, f_xy = sort_power_xy(mesh_xy, self.param_MEF, self.reseau, P_xy, f_xy) # type: ignore
+        l_ratio_yz, P_yz, f_yz = sort_power_yz(mesh_yz, self.param_MEF, self.reseau, P_yz, f_yz) # type: ignore
 
         # Fichiers .vtu de sortie : dossier défini par vtu_dir dans params.py
         vtu_path_xy = Path(self.param_MEF.vtu_dir) / 'resultat_MEF3D_xy.vtu'
@@ -172,7 +178,7 @@ class SolverMEF3D(BaseSolver):
         n_modes_xy = min(self.param_MEF.n_save_modes, f_xy.size)
         for i in range(n_modes_xy):
             resultats.add_field(f"Mode XY {i+1}", f_xy[i])
-            d_vtu_xy[f"Mode XY {i+1}"] = P_xy[base_xy.nodal_dofs[0], i]
+            d_vtu_xy[f"Mode XY {i+1}"] = P_xy[base_xy.nodal_dofs[0], i] # type: ignore
         save_vtu(d_vtu_xy, mesh_xy, vtu_path_xy)
 
         for i in range(n_modes_xy):
@@ -183,7 +189,7 @@ class SolverMEF3D(BaseSolver):
         n_modes_yz = min(self.param_MEF.n_save_modes, f_yz.size)
         for i in range(n_modes_yz):
             resultats.add_field(f"Mode YZ {i+1}", f_yz[i])
-            d_vtu_yz[f"Mode YZ {i+1}"] = P_yz[base_yz.nodal_dofs[0], i]
+            d_vtu_yz[f"Mode YZ {i+1}"] = P_yz[base_yz.nodal_dofs[0], i] # type: ignore
         save_vtu(d_vtu_yz, mesh_yz, vtu_path_yz)
 
         for i in range(n_modes_yz):

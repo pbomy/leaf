@@ -13,7 +13,7 @@ Lancer le calcul avec :
 
 # ------------ Choix du solver ------------
 
-solver_name = "Koch 2D"
+solver_name = "Koch 3D"
 
 # ------------ Géométrie du réseau de lames (ReseauLames) ------------
 

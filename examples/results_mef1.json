@@ -1,0 +1,68 @@
+{
+  "solver": "MEF 3D",
+  "date": "2026-12-22T12:44:09",
+  "resultats": {
+    "valeurs": {
+      "Mode XY 1": 2131.7463090920814,
+      "Mode XY 2": 2011.1202737701296,
+      "Mode XY 3": 1828.5005101214865,
+      "Mode XY 4": 1651.5078180218309,
+      "Mode XY 5": 1924.3272113675948,
+      "Mode XY 6": 1391.2766255692336,
+      "Mode XY 7": 930.4827597559764,
+      "Mode XY 8": 1949.0349553996562,
+      "Mode XY 9": 2286.26527529237,
+      "Ratio energie mode XY 1": 454.8040252330329,
+      "Ratio energie mode XY 2": 80.37538502996507,
+      "Ratio energie mode XY 3": 43.07981257398824,
+      "Ratio energie mode XY 4": 42.689128452972675,
+      "Ratio energie mode XY 5": 20.476807053265716,
+      "Ratio energie mode XY 6": 18.821800769582232,
+      "Ratio energie mode XY 7": 13.491251822465129,
+      "Ratio energie mode XY 8": 12.387331697308086,
+      "Ratio energie mode XY 9": 12.329889282020632,
+      "Mode YZ 1": 328.7747515577159,
+      "Mode YZ 2": 326.78680352004966,
+      "Mode YZ 3": 323.58860980541886,
+      "Mode YZ 4": 315.8086708472972,
+      "Mode YZ 5": 2240.8773787715377,
+      "Mode YZ 6": 2240.7978929264555,
+      "Mode YZ 7": 298.20521733287444,
+      "Mode YZ 8": 2635.686795226625,
+      "Mode YZ 9": 2635.5959518813775,
+      "Ratio energie mode YZ 0": 9.825489772100465,
+      "Ratio energie mode YZ 1": 8.49877335715056,
+      "Ratio energie mode YZ 2": 7.06005994723039,
+      "Ratio energie mode YZ 3": 6.626704332443882,
+      "Ratio energie mode YZ 4": 6.248972481193779,
+      "Ratio energie mode YZ 5": 6.244837570044603,
+      "Ratio energie mode YZ 6": 6.1122788725091395,
+      "Ratio energie mode YZ 7": 5.693779734664566,
+      "Ratio energie mode YZ 8": 5.67303044153083,
+      "Nombre de Strouhal": 0.19905520524849557
+    },
+    "metadonnees": {
+      "Temps de résolution": "23.198611 s",
+      "Fichier vtu XY": "resultats_mef\\resultat_MEF3D_xy.vtu",
+      "Fichier vtu YZ": "resultats_mef\\resultat_MEF3D_yz.vtu"
+    }
+  },
+  "reseau": {
+    "d": 0.003,
+    "b": 0.06,
+    "L": 0.5,
+    "N": 5,
+    "s": 0.03,
+    "chi": 0
+  },
+  "params_numeriques": {
+    "taille_maille_min": 0.003,
+    "taille_maille_max": 0.045,
+    "rayon_xy": 0,
+    "rayon": 0.5,
+    "element": "ElementTriP2",
+    "n_valeurs_propres": 200,
+    "n_save_modes": 9,
+    "vtu_dir": "resultats_mef/"
+  }
+}

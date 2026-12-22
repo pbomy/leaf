@@ -20,6 +20,7 @@ from src.constants import c_0
 import numpy as np
 from scipy.signal import argrelmin
 from scipy.optimize import minimize_scalar
+from concurrent.futures import ProcessPoolExecutor
 
 # ---------------- Quantités adimensionnées et nombres d'ondes effectifs ----------------
 
@@ -357,8 +358,23 @@ def koch3D_solver(N_x, N_y, N_z, b, L, s, chi, M, N_matrix, Niter, N_sumsize):
     ------
     Fréquence de Parker (en Hz).
     """
-    f_xy = koch2D_solver(N_x, N_y, b, s, chi, M, N_matrix, Niter, N_sumsize, bidim=False, N_z=N_z)    # Fréquence dans le plan XY
-    f_yz = koch2D_solver(N_z, N_y, L, s, 0, 0, N_matrix, Niter, N_sumsize, bidim=False, N_z=N_z)      # Fréquence dans le plan YZ (dans ce plan, chi=0 et M=0)
+    with ProcessPoolExecutor(max_workers=2) as executor:
+        future1 = executor.submit(
+            koch2D_solver,
+            N_x, N_y, b, s, chi, M, 
+            N_matrix, Niter, N_sumsize, 
+            bidim=False, N_z=N_z
+        )
+
+        future2 = executor.submit(
+            koch2D_solver,
+            N_z, N_y, L, s, 0, 0, 
+            N_matrix, Niter, N_sumsize, 
+            bidim=False, N_z=N_z
+        )
+
+    f_xy = future1.result()
+    f_yz = future2.result()
 
     f_y  = np.pi * N_y / s      # Fréquence dans la direction y
 
