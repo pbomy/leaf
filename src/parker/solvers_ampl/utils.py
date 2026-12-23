@@ -47,4 +47,4 @@ def _near_BF(field:FEMField, reseau:ReseauLames) -> list:
 
 field = FEMField.from_vtu('C:/Users/pbomy/Documents/Outils aeroacoustiques/Leaf/resultats_mef/resultat_MEF3D_xy.vtu')
 
-print(field.gradient('Mode XY 1', 'ElementTriP1'))
+print(field.gradient('Mode XY 1'))

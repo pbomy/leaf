@@ -17,14 +17,11 @@ de sorte que les premiers modes du fichier .vtu soient les meilleurs
 candidats.
 """
 
-import inspect
-
 import numpy as np
-import skfem
 from skfem import (
     Basis,
     Mesh,
-    Element,
+    ElementTriP2,
     asm,
     condense,
     solve,
@@ -37,6 +34,11 @@ from src.constants import c_0
 from src.parker.solvers_freq.mef.params import ParamsMEF
 from src.parker.core.models import ReseauLames
 from src.utils.units import _deg_to_rad
+
+# Élément fini utilisé pour toutes les MEF : triangles lagrangiens d'ordre 2
+# de scikit-fem. Il est fixé une fois pour toutes : aucune fonction ni aucun
+# fichier de paramètres n'a besoin de le renseigner.
+ELEMENT = ElementTriP2()
 
 # Tolérance relative utilisée pour repérer les facettes situées sur le cercle
 # de rayon R (bord extérieur du domaine) : les milieux des facettes du bord
@@ -71,16 +73,12 @@ def _limite_ext(mesh: Mesh) -> Mesh:
     return mesh.with_boundaries({'limite_ext': out_func})
 
 
-def _make_basis(mesh: Mesh, params: ParamsMEF) -> Basis:
+def _make_basis(mesh: Mesh) -> Basis:
     """
     Retourne une instance de Basis qui est la base produit à partir du
-    maillage mesh et de l'élément params.element.
-
-    ``params.element`` est le nom complet de la classe scikit-fem
-    (ex : ``'ElementTriP2'``), défini au niveau du module ``skfem``.
+    maillage mesh et de l'élément fini ``ELEMENT`` (ElementTriP2).
     """
-    element = getattr(skfem, params.element)
-    return Basis(mesh, element() if inspect.isclass(element) else element) # type: ignore
+    return Basis(mesh, ELEMENT)
 
 
 def _build_matrices(base: Basis) -> tuple[np.ndarray, np.ndarray]:
@@ -114,7 +112,7 @@ def solve_eigen_helmholtz(mesh: Mesh, params: ParamsMEF) -> tuple[np.ndarray, np
         (cf. ``save_vtu``)
     """
     mesh = _limite_ext(mesh)
-    base = _make_basis(mesh, params)
+    base = _make_basis(mesh)
     A, M = _build_matrices(base)
     k, P = solve(
         *condense(A, M, D=base.get_dofs('limite_ext')),
@@ -209,7 +207,6 @@ def _integrate_field(base: Basis, P: np.ndarray) -> float:
 
 def _construire_bases_reseau(
     mesh: Mesh,
-    element: Element,
     reseau: ReseauLames,
     plane: str,
 ) -> tuple[Basis, Basis]:
@@ -225,7 +222,6 @@ def _construire_bases_reseau(
     Paramètres
     ----------
     mesh : maillage du plan de calcul
-    element : instance de l'élément fini scikit-fem (ex. ``ElementTriP2()``)
     reseau : géométrie du réseau de lames
     plane : 'xy' ou 'yz'
 
@@ -246,23 +242,21 @@ def _construire_bases_reseau(
     })
 
     # Base complète sur le maillage découpé, puis restriction aux éléments
-    # de chaque sous-domaine (même résultat que Basis(new_mesh, element,
-    # elements=...), la numérotation globale des ddls étant conservée).
-    base = Basis(new_mesh, element)
+    # de chaque sous-domaine (la numérotation globale des ddls est conservée).
+    base = Basis(new_mesh, ELEMENT)
     base_in_reseau = base.with_elements('in_reseau')
     base_out_reseau = base.with_elements('out_reseau')
 
     return base_in_reseau, base_out_reseau
 
 
-def get_energy(mesh: Mesh, element: Element, reseau: ReseauLames, P: np.ndarray, plane: str) -> tuple[float, float]:
+def get_energy(mesh: Mesh, reseau: ReseauLames, P: np.ndarray, plane: str) -> tuple[float, float]:
     """
     Renvoie l'énergie moyenne comprise au sein du réseau et en dehors.
 
     Paramètres
     ----------
     mesh : maillage du plan de calcul
-    element : instance de l'élément fini scikit-fem (ex. ``ElementTriP2()``)
     reseau : géométrie du réseau de lames
     P : mode propre exprimé sur les degrés de liberté de la base complète
     plane : 'xy' ou 'yz'
@@ -272,7 +266,7 @@ def get_energy(mesh: Mesh, element: Element, reseau: ReseauLames, P: np.ndarray,
     (E_in, E_out) : énergie moyenne du mode dans le réseau et hors du réseau
         (intégrale de P² normalisée par l'aire du sous-domaine considéré)
     """
-    base_in_reseau, base_out_reseau = _construire_bases_reseau(mesh, element, reseau, plane)
+    base_in_reseau, base_out_reseau = _construire_bases_reseau(mesh, reseau, plane)
 
     # Aires des deux sous-domaines (intégrale de 1)
     ones = np.ones(base_in_reseau.N)
@@ -293,7 +287,7 @@ def _sort_power(mesh: Mesh, params: ParamsMEF, reseau: ReseauLames, P: np.ndarra
     Paramètres
     ----------
     mesh : maillage du plan de calcul
-    params : paramètres numériques de la MEF (fournit l'élément fini)
+    params : paramètres numériques de la MEF
     reseau : géométrie du réseau de lames
     P : matrice des modes (une colonne par mode), exprimée sur tous les
         degrés de liberté de la base
@@ -305,15 +299,11 @@ def _sort_power(mesh: Mesh, params: ParamsMEF, reseau: ReseauLames, P: np.ndarra
     (l_ratio, P_triees, f_triees) : ratios E_in/E_out triés par ordre
         décroissant, modes et fréquences réordonnés en conséquence.
     """
-    # Résolution de l'élément fini une seule fois (et non par mode)
-    element = getattr(skfem, params.element)
-    element = element() if inspect.isclass(element) else element
-
     # --- Calculs invariants construits UNE SEULE FOIS (hors de la boucle) ---
     # Le découpage du maillage, les bases restreintes et les aires des
     # sous-domaines ne dépendent pas du mode : les recréer à chaque
     # itération était le point coûtant de la version initiale.
-    base_in_reseau, base_out_reseau = _construire_bases_reseau(mesh, element, reseau, plane) # type: ignore
+    base_in_reseau, base_out_reseau = _construire_bases_reseau(mesh, reseau, plane)
     ones = np.ones(base_in_reseau.N)
     area_in_reseau = _integrate_field(base_in_reseau, ones)
     area_out_reseau = _integrate_field(base_out_reseau, ones)

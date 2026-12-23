@@ -12,9 +12,9 @@ from pathlib import Path
 import numpy as np
 from skfem import (
     Basis,
+    ElementTriP2,
     MeshTri,
 )
-import inspect
 
 
 @dataclass
@@ -92,10 +92,7 @@ class FEMField:
     def field_names(self) -> list[str]:
         return list(self.point_data.keys())
 
-    def _get_basis(self, st_element:str) -> Basis:
-        import skfem
-        element = getattr(skfem, st_element)
-
+    def _get_basis(self) -> Basis:
         cells = self.vtu_mesh.cells_dict
 
         mesh = MeshTri(
@@ -103,10 +100,10 @@ class FEMField:
             cells["triangle"].T
         )
 
-        return Basis(mesh, element() if inspect.isclass(element) else element) # type: ignore
+        return Basis(mesh, ElementTriP2())
 
-    def gradient(self, field_name:str, st_element:str):
-        basis = self._get_basis(st_element)
+    def gradient(self, field_name:str):
+        basis = self._get_basis()
         print(basis)
 
         values = np.asarray(

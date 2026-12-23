@@ -24,12 +24,6 @@ def petit_maillage():
     return skfem.MeshTri().refined(4)
 
 
-def test_params_element_invalide():
-    """Un nom d'élément scikit-fem inexistant est rejeté."""
-    with pytest.raises(KeyError):
-        ParamsMEF(element="ElementTriP9")
-
-
 def test_params_modes_incoherents():
     """Le nombre de modes sauvegardés ne peut dépasser le nombre calculé."""
     with pytest.raises(ValueError):

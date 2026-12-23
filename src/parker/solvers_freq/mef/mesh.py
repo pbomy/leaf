@@ -90,8 +90,8 @@ def _make_geo(
     _traitement_params_FEM(params, reseau)
 
     # Construction des paramètres Gmsh : seules les valeurs numériques sont
-    # injectées dans le fichier .geo (les paramètres chaînes comme ``element``
-    # ou ``vtu_name`` n'ont pas de sens pour Gmsh et casseraient son analyse).
+    # injectées dans le fichier .geo (les paramètres chaînes comme ``vtu_dir``
+    # n'ont pas de sens pour Gmsh et casseraient son analyse).
     st = "".join(
         f"{name} = {value};\n"
         for name, value in reseau.__dict__.items()

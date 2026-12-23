@@ -38,7 +38,6 @@ taille_maille_min = 0               # Taille minimale des mailles au centre du d
 taille_maille_max = 0               # Taille maximale des mailles à l'extérieur du domaine (m). Si vaut zéro, la taille sera calculée automatiquement
 rayon_xy = 0                        # Rayon du domaine circulaire XY (m). Si vaut zéro, le rayon sera calculé automatiquement
 rayon = 0                           # Rayon du domaine circulaire YZ (m). Si vaut zéro, le rayon sera calculé automatiquement
-element = 'ElementTriP2'            # Nom de la classe scikit-fem de l'élément utilisé pour les éléments de la MEF
 n_valeurs_propres = 200              # Nombre de modes propres à calculer
 n_save_modes = 9                   # Nombre de modes à sauvegarder (<= n_valeurs_propres)
 vtu_dir = 'resultats_mef/'               # Chemin vers lequel les fichiers .vtu des modes propres sont enregistrés (dossiers créés au besoin)

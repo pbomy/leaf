@@ -10,5 +10,5 @@ Ajouter un nouveau solver = créer ``src/parker/solvers/<nom>/solvers.py``
 puis ajouter une ligne d'import ci-dessous.
 """
 
-from src.parker_freq.solvers.koch import solvers as _solvers_koch  # noqa: F401
-from src.parker_freq.solvers.mef import solvers as _solvers_mef  # noqa: F401
+from src.parker.solvers_freq.koch import solvers as _solvers_koch  # noqa: F401
+from src.parker.solvers_freq.mef import solvers as _solvers_mef  # noqa: F401
