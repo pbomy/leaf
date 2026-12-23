@@ -14,14 +14,14 @@ from concurrent.futures import ProcessPoolExecutor
 
 from src.parker.core.base import BaseSolver
 from src.parker.core.models import ReseauLames, Resultats
-from src.parker.solvers.mef.mesh import (
+from src.parker.solvers_freq.mef.mesh import (
     create_mesh_xy, create_mesh_yz,
     make_xy_geo, make_yz_geo,
     mesh_xy_filename, mesh_yz_filename
 )
-from src.parker.solvers.mef.params import ParamsMEF
-from src.parker.solvers.mef.save import save_vtu
-from src.parker.solvers.mef.mef_utils import (
+from src.parker.solvers_freq.mef.params import ParamsMEF
+from src.parker.solvers_freq.mef.save import save_vtu
+from src.parker.solvers_freq.mef.mef_utils import (
     solve_eigen_helmholtz,
     sort_power_xy, sort_power_yz
 )
@@ -82,12 +82,12 @@ class SolverMEF2D(BaseSolver):
         d_vtu: dict[str, object] = {}
         n_modes = min(self.param_MEF.n_save_modes, len(f))
         for i in range(n_modes):
-            resultats.add_field(f"Mode {i+1}", f[i])
-            d_vtu[f"Mode {i+1}"] = P[base.nodal_dofs[0], i] # type: ignore
+            resultats.add_field(f"Mode {str(i+1).zfill(4)}", f[i])
+            d_vtu[f"Mode {str(i+1).zfill(4)}"] = P[base.nodal_dofs[0], i] # type: ignore
         save_vtu(d_vtu, mesh, vtu_path)
 
         for i in range(n_modes):
-            resultats.add_field(f"Ratio energie mode {i+1}", l_ratio[i])
+            resultats.add_field(f"Ratio energie mode {str(i+1).zfill(4)}", l_ratio[i])
 
         resultats.add_field("Nombre de Strouhal", _determ_St(self.reseau.b, self.reseau.d))
 
@@ -177,23 +177,23 @@ class SolverMEF3D(BaseSolver):
         d_vtu_xy: dict[str, object] = {}
         n_modes_xy = min(self.param_MEF.n_save_modes, f_xy.size)
         for i in range(n_modes_xy):
-            resultats.add_field(f"Mode XY {i+1}", f_xy[i])
-            d_vtu_xy[f"Mode XY {i+1}"] = P_xy[base_xy.nodal_dofs[0], i] # type: ignore
+            resultats.add_field(f"Mode XY {str(i+1).zfill(4)}", f_xy[i])
+            d_vtu_xy[f"Mode XY {str(i+1).zfill(4)}"] = P_xy[base_xy.nodal_dofs[0], i] # type: ignore
         save_vtu(d_vtu_xy, mesh_xy, vtu_path_xy)
 
         for i in range(n_modes_xy):
-            resultats.add_field(f"Ratio energie mode XY {i+1}", l_ratio_xy[i])
+            resultats.add_field(f"Ratio energie mode XY {str(i+1).zfill(4)}", l_ratio_xy[i])
 
         # YZ
         d_vtu_yz: dict[str, object] = {}
         n_modes_yz = min(self.param_MEF.n_save_modes, f_yz.size)
         for i in range(n_modes_yz):
-            resultats.add_field(f"Mode YZ {i+1}", f_yz[i])
-            d_vtu_yz[f"Mode YZ {i+1}"] = P_yz[base_yz.nodal_dofs[0], i] # type: ignore
+            resultats.add_field(f"Mode YZ {str(i+1).zfill(4)}", f_yz[i])
+            d_vtu_yz[f"Mode YZ {str(i+1).zfill(4)}"] = P_yz[base_yz.nodal_dofs[0], i] # type: ignore
         save_vtu(d_vtu_yz, mesh_yz, vtu_path_yz)
 
         for i in range(n_modes_yz):
-            resultats.add_field(f"Ratio energie mode YZ {i}", l_ratio_yz[i])
+            resultats.add_field(f"Ratio energie mode YZ {str(i+1).zfill(4)}", l_ratio_yz[i])
 
         resultats.add_field("Nombre de Strouhal", _determ_St(self.reseau.b, self.reseau.d))
 

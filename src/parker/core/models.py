@@ -7,6 +7,14 @@ Règle d'architecture : ce module ne dépend d'aucun autre module du projet.
 
 from dataclasses import dataclass, field
 from math import pi
+import meshio
+from pathlib import Path
+import numpy as np
+from skfem import (
+    Basis,
+    MeshTri,
+)
+import inspect
 
 
 @dataclass
@@ -58,3 +66,54 @@ class Resultats:
     def add_field(self, key: str, value: float) -> None:
         """Ajoute (ou remplace) une valeur numérique au dictionnaire des résultats."""
         self.fields[key] = float(value)
+
+@dataclass
+class FEMField:
+
+    vtu_mesh: meshio.Mesh
+
+    @classmethod
+    def from_vtu(cls, filename: str | Path):
+        return cls(meshio.read(filename))
+
+    @property
+    def points(self) -> np.ndarray:
+        return self.vtu_mesh.points
+
+    @property
+    def point_data(self) -> dict[str, np.ndarray]:
+        return self.vtu_mesh.point_data # type: ignore
+
+    @property
+    def cell_data(self):
+        return self.vtu_mesh.cell_data
+
+    @property
+    def field_names(self) -> list[str]:
+        return list(self.point_data.keys())
+
+    def _get_basis(self, st_element:str) -> Basis:
+        import skfem
+        element = getattr(skfem, st_element)
+
+        cells = self.vtu_mesh.cells_dict
+
+        mesh = MeshTri(
+            self.points[:, :2].T,
+            cells["triangle"].T
+        )
+
+        return Basis(mesh, element() if inspect.isclass(element) else element) # type: ignore
+
+    def gradient(self, field_name:str, st_element:str):
+        basis = self._get_basis(st_element)
+        print(basis)
+
+        values = np.asarray(
+            self.point_data[field_name]
+        )
+        print(np.shape(values))
+
+        uh = basis.interpolate(values)
+
+        return uh.grad # type: ignore

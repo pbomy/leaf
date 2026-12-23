@@ -22,7 +22,7 @@ def save_vtu(fields: dict, mesh: skfem.Mesh, filename: str | object) -> None:
     Les champs doivent être définis aux sommets du maillage : chaque tableau
     doit avoir une valeur par sommet (longueur = ``mesh.nvertices``).
     """
-    filename = Path(filename)
+    filename = Path(filename) # type: ignore
     filename.parent.mkdir(parents=True, exist_ok=True)
 
     # Avertissement : ParaView/VTK sous Windows ouvre les fichiers avec

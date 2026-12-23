@@ -12,10 +12,10 @@ import numpy as np
 import pytest
 import skfem
 
-from src.parker.solvers.mef.mef_utils import solve_eigen_helmholtz
-from src.parker.solvers.mef.params import ParamsMEF
-from src.parker.solvers.mef.save import save_vtu
-from src.parker.solvers.mef.solvers import SolverMEF2D  # noqa: F401  (enregistre le solver)
+from src.parker.solvers_freq.mef.mef_utils import solve_eigen_helmholtz
+from src.parker.solvers_freq.mef.params import ParamsMEF
+from src.parker.solvers_freq.mef.save import save_vtu
+from src.parker.solvers_freq.mef.solvers import SolverMEF2D  # noqa: F401  (enregistre le solver)
 
 
 @pytest.fixture

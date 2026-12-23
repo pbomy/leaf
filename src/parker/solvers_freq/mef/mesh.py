@@ -13,7 +13,7 @@ import subprocess
 from pathlib import Path
 
 from src.parker.core.models import ReseauLames
-from src.parker.solvers.mef.params import ParamsMEF
+from src.parker.solvers_freq.mef.params import ParamsMEF
 
 # ---------------------------------------------------------------------
 # Gestion des chemins
@@ -53,10 +53,10 @@ def _traitement_params_FEM(params: ParamsMEF, reseau: ReseauLames) -> None:
         params.rayon = 2 * max(L_y, L_z) / 2
 
     if params.taille_maille_min == 0:
-        params.taille_maille_min = reseau.d
+        params.taille_maille_min = reseau.d / 2
 
     if params.taille_maille_max == 0:
-        params.taille_maille_max = params.taille_maille_min * 15
+        params.taille_maille_max = params.taille_maille_min * 20
 
 
 # ---------------------------------------------------------------------

@@ -6,8 +6,8 @@ import json
 
 from src.app import lancer_parker_freq
 from src.io.load_params import load_params_class
-from src.parker.solvers.koch.params import ParamsKoch
-from src.parker.solvers.koch.solvers import SolverKoch2D
+from src.parker.solvers_freq.koch.params import ParamsKoch
+from src.parker.solvers_freq.koch.solvers import SolverKoch2D
 
 
 def test_solver_koch2d():

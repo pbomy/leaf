@@ -8,11 +8,11 @@ des paramètres numériques qu'elle attend.
 
 import time
 
-from src.parker.core.base import BaseSolver
-from src.parker.core.models import ReseauLames, Resultats
-from src.parker.solvers.koch.params import ParamsKoch
-from src.parker.solvers.koch.utils import koch2D_solver, koch3D_solver
-from src.parker.core.strouhal_lame import _determ_St, _f_to_U
+from src.parker_freq.core.base import BaseSolver
+from src.parker_freq.core.models import ReseauLames, Resultats
+from src.parker_freq.solvers.koch.params import ParamsKoch
+from src.parker_freq.solvers.koch.utils import koch2D_solver, koch3D_solver
+from src.parker_freq.core.strouhal_lame import _determ_St, _f_to_U
 from src.utils.units import _ms_to_kmh, _deg_to_rad
 
 

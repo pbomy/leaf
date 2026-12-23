@@ -7,8 +7,8 @@ from pathlib import Path
 
 from src.io.load_params import ParamsError, load_params_class, solver_par_nom
 from src.parker.core.models import ReseauLames
-from src.parker.solvers.koch.params import ParamsKoch
-from src.parker.solvers.koch.solvers import SolverKoch2D
+from src.parker.solvers_freq.koch.params import ParamsKoch
+from src.parker.solvers_freq.koch.solvers import SolverKoch2D
 
 FICHIER_PARAMS = Path(__file__).parent / "params.py"
 

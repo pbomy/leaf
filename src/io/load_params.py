@@ -16,7 +16,7 @@ import sys
 from dataclasses import fields
 from pathlib import Path
 
-import src.parker.solvers  # noqa: F401  (déclenche l'enregistrement des solvers)
+import src.parker.solvers_freq  # noqa: F401  (déclenche l'enregistrement des solvers)
 from src.parker.core.base import BaseSolver
 from src.parker.core.models import ReseauLames
 

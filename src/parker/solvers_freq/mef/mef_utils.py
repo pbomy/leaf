@@ -34,7 +34,7 @@ from skfem import (
 from skfem.models.poisson import laplace, mass
 
 from src.constants import c_0
-from src.parker.solvers.mef.params import ParamsMEF
+from src.parker.solvers_freq.mef.params import ParamsMEF
 from src.parker.core.models import ReseauLames
 from src.utils.units import _deg_to_rad
 
