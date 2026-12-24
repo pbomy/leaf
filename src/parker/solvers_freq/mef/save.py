@@ -12,9 +12,10 @@ from pathlib import Path
 
 import numpy as np
 import skfem
+import meshio
 
 
-def save_vtu(fields: dict, mesh: skfem.Mesh, filename: str | object) -> None:
+def save_vtu(fields: dict, basis: skfem.Basis, filename: str | Path) -> None:
     """
     Enregistre les champs ``fields`` (dictionnaire {nom : array}) sur le
     maillage ``mesh`` dans le fichier ``filename`` (.vtu).
@@ -22,35 +23,50 @@ def save_vtu(fields: dict, mesh: skfem.Mesh, filename: str | object) -> None:
     Les champs doivent être définis aux sommets du maillage : chaque tableau
     doit avoir une valeur par sommet (longueur = ``mesh.nvertices``).
     """
-    filename = Path(filename) # type: ignore
+    filename = Path(filename)
     filename.parent.mkdir(parents=True, exist_ok=True)
 
-    # Avertissement : ParaView/VTK sous Windows ouvre les fichiers avec
-    # l'encodage de la locale système (souvent CP1252, limité à l'ASCII de
-    # base) et peut refuser un chemin contenant des accents, alors que
-    # l'écriture en Python (meshio) fonctionne sans problème.
-    if any(ord(c) > 127 for c in str(filename)):
-        warnings.warn(
-            f"Le chemin de sortie '{filename}' contient des caractères non ASCII "
-            "(accents, cédilles...). Le fichier est écrit correctement, mais "
-            "ParaView/VTK peut ne pas savoir l'ouvrir sous Windows. Utilisez de "
-            "préférence un chemin sans accents (ex : 'resultats_mef'), ou créez "
-            "un alias de dossier sans accent : "
-            "« mklink /J C:\\OutilsAero \"C:\\...\\Outils aéroacoustiques\" »."
-        )
+    # Vérification du type de maillage et de l'élément
+    if not isinstance(basis.mesh, skfem.MeshTri):
+        raise TypeError("Cette fonction attend un maillage triangulaire.")
 
-    n_sommets = mesh.nvertices
+    # Coordonnées des degrés de liberté P2 :
+    # sommets + milieux des arêtes
+    points = basis.doflocs.T
 
-    # Vérification préalable de la compatibilité champs / maillage : un
-    # champ de longueur incorrecte produirait sinon un fichier .vtu corrompu.
-    for nom, champ in fields.items():
-        champ = np.asarray(champ)
-        if champ.ndim != 1 or champ.shape[0] != n_sommets:
+    # Connectivité des triangles P2 :
+    # 6 degrés de liberté par triangle
+    cells = basis.element_dofs.T
+
+    # Vérification de la compatibilité des champs
+    point_data = {}
+
+    for name, field in fields.items():
+        values = np.asarray(field)
+
+        if values.ndim != 1 or len(values) != basis.N:
             raise ValueError(
-                f"Le champ '{nom}' ({champ.shape[0]} valeurs) n'est pas compatible avec le "
-                f"maillage ({n_sommets} sommets). Les champs doivent être définis aux "
-                "sommets du maillage (cf. solve_eigen_helmholtz qui retourne les modes "
-                "restreints aux sommets)."
+                f"Le champ '{name}' doit contenir {basis.N} valeurs "
+                f"(une par degré de liberté P2). "
+                f"Forme reçue : {values.shape}."
             )
 
-    mesh.save(filename, point_data=fields)
+        point_data[name] = values
+
+    # Construction du maillage meshio
+    vtu_mesh = meshio.Mesh(
+        points=points,
+        cells=[
+            ("triangle6", cells)
+        ],
+        point_data=point_data,
+    )
+
+    # Avertissement concernant les chemins non ASCII sous Windows
+    if any(ord(c) > 127 for c in str(filename)):
+        warnings.warn(
+            f"Le chemin '{filename}' contient des caractères non ASCII. "
+            "ParaView peut rencontrer des difficultés pour l'ouvrir sous Windows."
+        )
+
+    vtu_mesh.write(filename)

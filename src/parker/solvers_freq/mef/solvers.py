@@ -83,8 +83,8 @@ class SolverMEF2D(BaseSolver):
         n_modes = min(self.param_MEF.n_save_modes, len(f))
         for i in range(n_modes):
             resultats.add_field(f"Mode {str(i+1).zfill(4)}", f[i])
-            d_vtu[f"Mode {str(i+1).zfill(4)}"] = P[base.nodal_dofs[0], i] # type: ignore
-        save_vtu(d_vtu, mesh, vtu_path)
+            d_vtu[f"Mode {str(i+1).zfill(4)}"] = P[:, i].T # type: ignore
+        save_vtu(d_vtu, base, vtu_path)
 
         for i in range(n_modes):
             resultats.add_field(f"Ratio energie mode {str(i+1).zfill(4)}", l_ratio[i])
@@ -178,8 +178,8 @@ class SolverMEF3D(BaseSolver):
         n_modes_xy = min(self.param_MEF.n_save_modes, f_xy.size)
         for i in range(n_modes_xy):
             resultats.add_field(f"Mode XY {str(i+1).zfill(4)}", f_xy[i])
-            d_vtu_xy[f"Mode XY {str(i+1).zfill(4)}"] = P_xy[base_xy.nodal_dofs[0], i] # type: ignore
-        save_vtu(d_vtu_xy, mesh_xy, vtu_path_xy)
+            d_vtu_xy[f"Mode XY {str(i+1).zfill(4)}"] = P_xy[:, i].T # type: ignore
+        save_vtu(d_vtu_xy, base_xy, vtu_path_xy)
 
         for i in range(n_modes_xy):
             resultats.add_field(f"Ratio energie mode XY {str(i+1).zfill(4)}", l_ratio_xy[i])
@@ -189,8 +189,8 @@ class SolverMEF3D(BaseSolver):
         n_modes_yz = min(self.param_MEF.n_save_modes, f_yz.size)
         for i in range(n_modes_yz):
             resultats.add_field(f"Mode YZ {str(i+1).zfill(4)}", f_yz[i])
-            d_vtu_yz[f"Mode YZ {str(i+1).zfill(4)}"] = P_yz[base_yz.nodal_dofs[0], i] # type: ignore
-        save_vtu(d_vtu_yz, mesh_yz, vtu_path_yz)
+            d_vtu_yz[f"Mode YZ {str(i+1).zfill(4)}"] = P_yz[:, i].T # type: ignore
+        save_vtu(d_vtu_yz, base_yz, vtu_path_yz)
 
         for i in range(n_modes_yz):
             resultats.add_field(f"Ratio energie mode YZ {str(i+1).zfill(4)}", l_ratio_yz[i])

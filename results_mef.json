@@ -1,0 +1,67 @@
+{
+  "solver": "MEF 3D",
+  "date": "2026-12-23T18:52:26",
+  "resultats": {
+    "valeurs": {
+      "Mode XY 0001": 2128.8923353740993,
+      "Mode XY 0002": 2008.9368872917653,
+      "Mode XY 0003": 1826.97385098622,
+      "Mode XY 0004": 1650.1514884703495,
+      "Mode XY 0005": 1922.6406544374483,
+      "Mode XY 0006": 1390.4637593280604,
+      "Mode XY 0007": 930.0806921626843,
+      "Mode XY 0008": 1947.7342757679342,
+      "Mode XY 0009": 2283.8581948262267,
+      "Ratio energie mode XY 0001": 452.41884829631095,
+      "Ratio energie mode XY 0002": 79.91031922493455,
+      "Ratio energie mode XY 0003": 43.45639162768839,
+      "Ratio energie mode XY 0004": 42.785280267394114,
+      "Ratio energie mode XY 0005": 20.46458952742242,
+      "Ratio energie mode XY 0006": 18.938589038063707,
+      "Ratio energie mode XY 0007": 13.499073927003076,
+      "Ratio energie mode XY 0008": 12.463216151545877,
+      "Ratio energie mode XY 0009": 12.222641141619983,
+      "Mode YZ 0001": 328.5317708075566,
+      "Mode YZ 0002": 326.5543515586835,
+      "Mode YZ 0003": 323.37826569660467,
+      "Mode YZ 0004": 315.6084499708693,
+      "Mode YZ 0005": 2238.588719019277,
+      "Mode YZ 0006": 2238.589280731457,
+      "Mode YZ 0007": 298.03231616150435,
+      "Mode YZ 0008": 2631.9462861603342,
+      "Mode YZ 0009": 2631.9429674459752,
+      "Ratio energie mode YZ 0001": 9.811881948017056,
+      "Ratio energie mode YZ 0002": 8.458510325093805,
+      "Ratio energie mode YZ 0003": 7.06408801429946,
+      "Ratio energie mode YZ 0004": 6.647064777812928,
+      "Ratio energie mode YZ 0005": 6.257387654268358,
+      "Ratio energie mode YZ 0006": 6.256396268481438,
+      "Ratio energie mode YZ 0007": 6.107146726604104,
+      "Ratio energie mode YZ 0008": 5.670539912035626,
+      "Ratio energie mode YZ 0009": 5.670449908808246,
+      "Nombre de Strouhal": 0.19905520524849557
+    },
+    "metadonnees": {
+      "Temps de résolution": "64.703502 s",
+      "Fichier vtu XY": "resultats_mef\\resultat_MEF3D_xy.vtu",
+      "Fichier vtu YZ": "resultats_mef\\resultat_MEF3D_yz.vtu"
+    }
+  },
+  "reseau": {
+    "d": 0.003,
+    "b": 0.06,
+    "L": 0.5,
+    "N": 5,
+    "s": 0.03,
+    "chi": 0
+  },
+  "params_numeriques": {
+    "taille_maille_min": 0.0015,
+    "taille_maille_max": 0.03,
+    "rayon_xy": 0,
+    "rayon": 0.5,
+    "n_valeurs_propres": 200,
+    "n_save_modes": 9,
+    "vtu_dir": "resultats_mef/"
+  }
+}

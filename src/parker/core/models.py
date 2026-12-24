@@ -13,7 +13,7 @@ import numpy as np
 from skfem import (
     Basis,
     ElementTriP2,
-    MeshTri,
+    MeshTri2,
 )
 
 
@@ -92,25 +92,29 @@ class FEMField:
     def field_names(self) -> list[str]:
         return list(self.point_data.keys())
 
-    def _get_basis(self) -> Basis:
+    def basis(self) -> Basis:
         cells = self.vtu_mesh.cells_dict
 
-        mesh = MeshTri(
+        mesh = MeshTri2(
             self.points[:, :2].T,
-            cells["triangle"].T
+            cells["triangle6"].T
         )
 
         return Basis(mesh, ElementTriP2())
 
-    def gradient(self, field_name:str):
-        basis = self._get_basis()
-        print(basis)
+    def grad(self, field_name:str) -> np.ndarray:
+        basis = self.basis()
 
         values = np.asarray(
             self.point_data[field_name]
         )
-        print(np.shape(values))
 
         uh = basis.interpolate(values)
+        uh_grad = uh.grad # type: ignore
 
-        return uh.grad # type: ignore
+        grad = np.zeros((np.shape(self.points)[0], 2))
+
+        grad[:, 0] = basis.project(uh_grad[0]) # type: ignore
+        grad[:, 1] = basis.project(uh_grad[1]) # type: ignore
+
+        return grad
