@@ -55,18 +55,20 @@ def test_solve_eigen_helmholtz(petit_maillage):
 
 
 def test_save_vtu_refuse_champ_incompatible(petit_maillage, tmp_path):
-    """Un champ dont la longueur ne correspond pas aux sommets est rejeté."""
+    """Un champ dont la longueur ne correspond pas aux ddls P2 est rejeté."""
+    basis = skfem.Basis(petit_maillage, skfem.ElementTriP2())
     champ_invalide = {"u": np.zeros(3)}
-    with pytest.raises(ValueError, match="compatible avec le maillage"):
-        save_vtu(champ_invalide, petit_maillage, tmp_path / "out.vtu")
+    with pytest.raises(ValueError, match="degré de liberté P2"):
+        save_vtu(champ_invalide, basis, tmp_path / "out.vtu")
 
 
 def test_save_vtu_ecrit_le_fichier(petit_maillage, tmp_path):
     """Un champ compatible est sauvegardé dans un fichier .vtu existant."""
-    champ = {"u": np.zeros(petit_maillage.nvertices)}
+    basis = skfem.Basis(petit_maillage, skfem.ElementTriP2())
+    champ = {"u": np.zeros(basis.N)}
     sortie = tmp_path / "out.vtu"
 
-    save_vtu(champ, petit_maillage, sortie)
+    save_vtu(champ, basis, sortie)
 
     assert sortie.is_file()
 
